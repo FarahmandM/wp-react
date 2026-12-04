@@ -35,7 +35,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Dependencies
 - Held `@opentelemetry/api` at 1.9.1 due to SDK peer dependency constraint.
-- Patched `follow-redirects` to 1.16.3 in both root and docs.
 - Resolved `brace-expansion` DoS advisory via lockfile re-resolution.
 - Removed redundant direct devDependencies on `@typescript-eslint/parser` and `@typescript-eslint/eslint-plugin`; both are provided by `typescript-eslint`.
 - Upgraded `typescript-eslint` to 8.74.0.
@@ -63,6 +62,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upgraded `tslib` to 2.9.1.
 - Upgraded `@rollup/plugin-alias` to 6.0.1.
 - Upgraded `dompurify` to 3.5.0.
+- Upgraded `ws` to 8.23.1.
+- Upgraded `terser` to 5.51.4.
+- Upgraded `cross-spawn` to 7.1.2 in root and docs
+- Upgraded `http-proxy-middleware` to 2.0.12 in docs
+- Upgraded `follow-redirects` to 1.16.3 in both root and docs.
 
 
 ## [1.0.9] - 2026-08-14
