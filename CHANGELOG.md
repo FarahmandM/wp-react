@@ -42,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upgraded `devtools` to 5.102.8.
 - Upgraded `open` to 11.0.4.
 - Upgraded `@rollup/plugin-commonjs` to v29.
-- Upgraded `@testing-library/jest-dom` to v7.
+- Upgraded `@testing-library/jest-dom` to 8.0.0.
 - Upgraded `jest-environment-jsdom` to 30.5.2 and `@testing-library/react` to 16.3.3.
 - Upgraded `rollup` to 4.68.5.
 - Upgraded `typescript` to 6.0.3 and modernized `tsconfig.json` paths to resolve deprecation warnings.
@@ -52,12 +52,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upgraded `prettier` to 3.9.10.
 - Upgraded `@tanstack/react-query` to 5.108.4.
 - Upgraded `@tanstack/react-query-devtools` to 5.108.4.
-- Upgraded `tsc-alias` to 1.9.11.
+- Upgraded `tsc-alias` to 1.9.12.
 - Upgraded `axios` to 1.21.1.
-- Upgraded `react` and `react-dom` to 19.3.1, keeping `@types/react` and `@types/react-dom` aligned.
-- Upgraded `inquirer` to 14.2.5.
+- Upgraded `react`, `react-dom` to 19.3.1.
+- Upgraded `@types/react` to 19.3.3.
+- Upgraded `@types/react-dom` to 19.3.0.
+- Upgraded `inquirer` to 14.3.1.
 - Upgraded `@rollup/plugin-typescript` to 12.3.1.
-- Upgraded `@types/node` to 26.6.6.
+- Upgraded `@types/node` to 26.6.11.
 - Upgraded `express` to 5.3.0.
 - Upgraded `tslib` to 2.9.1.
 - Upgraded `@rollup/plugin-alias` to 6.0.1.
