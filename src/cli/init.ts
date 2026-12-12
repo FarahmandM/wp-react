@@ -65,7 +65,7 @@ const askEnvConfig = async () => {
       default: existingEnv.REACT_APP_CACHE_TTL || '300000',
     },
     {
-      type: 'list',
+      type: 'select',
       name: 'authType',
       message: 'Test authentication with:',
       choices: ['Skip', 'JWT Login', 'OAuth Login'],

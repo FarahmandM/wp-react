@@ -21,7 +21,7 @@ export async function runLogin() {
 
   const { method } = await ask([
     {
-      type: 'list',
+      type: 'select',
       name: 'method',
       message: 'Select login method:',
       choices: ['JWT', 'OAuth'],
