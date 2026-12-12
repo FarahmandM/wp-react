@@ -2,7 +2,7 @@
 sidebar_position: 1
 slug: /intro
 title: Introduction
-description: "wp-react is a type-safe React toolkit for headless WordPress: type-safe hooks for REST and GraphQL, built-in authentication, caching, and a CLI."
+description: 'wp-react is a type-safe React toolkit for headless WordPress: type-safe hooks for REST and GraphQL, built-in authentication, caching, and a CLI.'
 ---
 
 # Introduction
@@ -34,7 +34,7 @@ import { WpConfigProvider, usePosts } from 'wp-react';
 
 function App() {
   return (
-    <WpConfigProvider 
+    <WpConfigProvider
       restUrl="https://YOUR_WP_WEBSITE/wp-json"
       graphqlUrl="https://YOUR_WP_WEBSITE/graphql"
     >
@@ -48,15 +48,17 @@ function PostList() {
     per_page: 10,
     _embed: true,
   });
-  
+
   if (isLoading) return <div>Loading posts...</div>;
   if (error) return <div>Error: {error.message}</div>;
-  
+
   return (
     <div>
-      <p>Found {totalItems} posts across {totalPages} pages</p>
+      <p>
+        Found {totalItems} posts across {totalPages} pages
+      </p>
       <ul>
-        {posts.map(post => (
+        {posts.map((post) => (
           <li key={post.id}>{post.title.rendered}</li>
         ))}
       </ul>

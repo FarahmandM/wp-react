@@ -4,13 +4,6 @@
     "rootDir": ".",
     "types": ["jest", "node", "@testing-library/jest-dom"]
   },
-  "include": [
-    "src/**/*",
-    "tests/**/*"
-  ],
-  "exclude": [
-    "node_modules",
-    "dist",
-    "examples"
-  ]
+  "include": ["src/**/*", "tests/**/*"],
+  "exclude": ["node_modules", "dist", "examples"]
 }

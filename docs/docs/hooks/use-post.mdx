@@ -2,7 +2,7 @@
 sidebar_position: 4
 slug: /hooks/use-post
 title: usePost
-description: "usePost hook reference: fetch a single WordPress post by ID with embedded data and type safety."
+description: 'usePost hook reference: fetch a single WordPress post by ID with embedded data and type safety.'
 ---
 
 # usePost
@@ -32,20 +32,20 @@ function PostDetail({ postId }: { postId: number }) {
 
 ## Parameters
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `id` | `number` | The WordPress post ID (required) |
+| Parameter | Type     | Description                      |
+| --------- | -------- | -------------------------------- |
+| `id`      | `number` | The WordPress post ID (required) |
 
 ## Return Value
 
 Returns a TanStack Query result object:
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `data` | `WpPost \| undefined` | The post object (undefined if loading) |
-| `isLoading` | `boolean` | Whether the query is loading |
-| `error` | `Error \| null` | Error object if the query failed |
-| `refetch` | `() => void` | Function to manually refetch the post |
+| Property    | Type                  | Description                            |
+| ----------- | --------------------- | -------------------------------------- |
+| `data`      | `WpPost \| undefined` | The post object (undefined if loading) |
+| `isLoading` | `boolean`             | Whether the query is loading           |
+| `error`     | `Error \| null`       | Error object if the query failed       |
+| `refetch`   | `() => void`          | Function to manually refetch the post  |
 
 ## Features
 
@@ -69,8 +69,8 @@ function PostWithImage({ postId }: { postId: number }) {
   return (
     <article>
       {featuredImage && (
-        <img 
-          src={featuredImage.source_url} 
+        <img
+          src={featuredImage.source_url}
           alt={featuredImage.alt_text}
           style={{ maxWidth: '100%' }}
         />

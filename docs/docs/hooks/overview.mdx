@@ -1,7 +1,7 @@
 ---
 sidebar_position: 1
 slug: /hooks/overview
-description: "Every wp-react hook for WordPress: posts, pages, media, categories, users, GraphQL queries, authentication, and configuration access."
+description: 'Every wp-react hook for WordPress: posts, pages, media, categories, users, GraphQL queries, authentication, and configuration access.'
 ---
 
 # Hooks Overview
@@ -17,7 +17,7 @@ import { WpConfigProvider, WpAuthProvider } from 'wp-react';
 
 function App() {
   return (
-    <WpConfigProvider 
+    <WpConfigProvider
       restUrl="https://YOUR_WP_WEBSITE/wp-json"
       graphqlUrl="https://YOUR_WP_WEBSITE/graphql"
     >
@@ -33,28 +33,28 @@ function App() {
 
 ### Content Hooks
 
-| Hook | Description |
-|------|-------------|
-| [`usePosts`](/docs/hooks/use-posts) | Fetch and manage posts with pagination |
-| [`usePost`](/docs/hooks/use-post) | Fetch a single post by ID |
-| [`usePages`](/docs/hooks/use-pages) | Fetch WordPress pages |
-| [`useMedia`](/docs/hooks/use-media) | Fetch media files |
-| [`useCategories`](/docs/hooks/use-categories) | Fetch post categories |
-| [`useUser`](/docs/hooks/use-user) | Fetch user information |
+| Hook                                          | Description                            |
+| --------------------------------------------- | -------------------------------------- |
+| [`usePosts`](/docs/hooks/use-posts)           | Fetch and manage posts with pagination |
+| [`usePost`](/docs/hooks/use-post)             | Fetch a single post by ID              |
+| [`usePages`](/docs/hooks/use-pages)           | Fetch WordPress pages                  |
+| [`useMedia`](/docs/hooks/use-media)           | Fetch media files                      |
+| [`useCategories`](/docs/hooks/use-categories) | Fetch post categories                  |
+| [`useUser`](/docs/hooks/use-user)             | Fetch user information                 |
 
 ### GraphQL Hooks
 
-| Hook | Description |
-|------|-------------|
+| Hook                                               | Description               |
+| -------------------------------------------------- | ------------------------- |
 | [`useGraphQLPosts`](/docs/hooks/use-graphql-posts) | Fetch posts via WPGraphQL |
 
 ### Authentication & Configuration
 
-| Hook | Description |
-|------|-------------|
-| [`useAuth`](/docs/hooks/use-auth) | Access authentication state and methods |
+| Hook                                         | Description                                       |
+| -------------------------------------------- | ------------------------------------------------- |
+| [`useAuth`](/docs/hooks/use-auth)            | Access authentication state and methods           |
 | [`useApiClient`](/docs/hooks/use-api-client) | Get an authenticated API client with auto-refresh |
-| [`useWpConfig`](/docs/hooks/use-wp-config) | Access WordPress configuration |
+| [`useWpConfig`](/docs/hooks/use-wp-config)   | Access WordPress configuration                    |
 
 ## Common Patterns
 
@@ -75,9 +75,11 @@ function PostList() {
 
   return (
     <div>
-      <p>Found {totalItems} posts across {totalPages} pages</p>
+      <p>
+        Found {totalItems} posts across {totalPages} pages
+      </p>
       <ul>
-        {posts.map(post => (
+        {posts.map((post) => (
           <li key={post.id}>{post.title.rendered}</li>
         ))}
       </ul>
@@ -99,7 +101,7 @@ function GraphQLPostList() {
 
   return (
     <ul>
-      {posts?.map(post => (
+      {posts?.map((post) => (
         <li key={post.id}>{post.title}</li>
       ))}
     </ul>

@@ -2,7 +2,7 @@
 sidebar_position: 3
 slug: /cli
 title: CLI Reference
-description: "CLI reference for wp-react: initialize environment configuration, test authentication, and validate WordPress API endpoints."
+description: 'CLI reference for wp-react: initialize environment configuration, test authentication, and validate WordPress API endpoints.'
 ---
 
 # CLI Reference
@@ -144,12 +144,12 @@ $ npx wp-react-cli check
 
 The CLI configures these environment variables:
 
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `REACT_APP_WP_REST_URL` | WordPress REST API base URL | Yes |
-| `REACT_APP_WP_GRAPHQL_URL` | WordPress GraphQL endpoint | Yes |
-| `REACT_APP_JWT_AUTH_URL` | JWT authentication endpoint | Yes |
-| `REACT_APP_CACHE_TTL` | Cache time-to-live in milliseconds | No (default: 300000) |
+| Variable                   | Description                        | Required             |
+| -------------------------- | ---------------------------------- | -------------------- |
+| `REACT_APP_WP_REST_URL`    | WordPress REST API base URL        | Yes                  |
+| `REACT_APP_WP_GRAPHQL_URL` | WordPress GraphQL endpoint         | Yes                  |
+| `REACT_APP_JWT_AUTH_URL`   | JWT authentication endpoint        | Yes                  |
+| `REACT_APP_CACHE_TTL`      | Cache time-to-live in milliseconds | No (default: 300000) |
 
 ## Multiple Environments
 
@@ -174,6 +174,7 @@ Run `npx wp-react-cli init` first to create your configuration file.
 ### "❌ Missing required keys in .env"
 
 Your `.env` file is missing required variables. Run `init` again or manually add:
+
 - `REACT_APP_WP_REST_URL`
 - `REACT_APP_WP_GRAPHQL_URL`
 - `REACT_APP_JWT_AUTH_URL`

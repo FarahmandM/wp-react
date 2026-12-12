@@ -2,7 +2,7 @@
 sidebar_position: 8
 slug: /hooks/use-media
 title: useMedia
-description: "useMedia hook reference: fetch WordPress media library files with filtering and pagination."
+description: 'useMedia hook reference: fetch WordPress media library files with filtering and pagination.'
 ---
 
 # useMedia
@@ -15,7 +15,11 @@ The `useMedia` hook fetches files from the WordPress media library.
 import { useMedia } from 'wp-react';
 
 function MediaGallery() {
-  const { data: media, isLoading, error } = useMedia({
+  const {
+    data: media,
+    isLoading,
+    error,
+  } = useMedia({
     per_page: 20,
     media_type: 'image',
   });
@@ -25,7 +29,7 @@ function MediaGallery() {
 
   return (
     <div className="gallery">
-      {media?.map(item => (
+      {media?.map((item) => (
         <div key={item.id}>
           <img src={item.source_url} alt={item.alt_text} />
           <p>{item.title.rendered}</p>
@@ -38,9 +42,9 @@ function MediaGallery() {
 
 ## Parameters
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `params` | `Record<string, any>` | Query parameters (optional) |
+| Parameter | Type                  | Description                 |
+| --------- | --------------------- | --------------------------- |
+| `params`  | `Record<string, any>` | Query parameters (optional) |
 
 ### Common Parameters
 
@@ -56,12 +60,12 @@ function MediaGallery() {
 
 Returns a TanStack Query result object:
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `data` | `WpMedia[] \| undefined` | Array of media items |
-| `isLoading` | `boolean` | Whether the query is loading |
-| `error` | `Error \| null` | Error object if the query failed |
-| `refetch` | `() => void` | Function to manually refetch media |
+| Property    | Type                     | Description                        |
+| ----------- | ------------------------ | ---------------------------------- |
+| `data`      | `WpMedia[] \| undefined` | Array of media items               |
+| `isLoading` | `boolean`                | Whether the query is loading       |
+| `error`     | `Error \| null`          | Error object if the query failed   |
+| `refetch`   | `() => void`             | Function to manually refetch media |
 
 ## Example: Featured Images Only
 
@@ -80,9 +84,9 @@ function FeaturedImages() {
 
   return (
     <div className="image-grid">
-      {images?.map(image => (
+      {images?.map((image) => (
         <figure key={image.id}>
-          <img 
+          <img
             src={image.media_details?.sizes?.medium?.source_url || image.source_url}
             alt={image.alt_text}
           />

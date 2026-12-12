@@ -2,7 +2,7 @@
 sidebar_position: 10
 slug: /hooks/use-api-client
 title: useApiClient
-description: "useApiClient hook reference: get an authenticated Axios client with automatic token refresh and request/response interceptors."
+description: 'useApiClient hook reference: get an authenticated Axios client with automatic token refresh and request/response interceptors.'
 ---
 
 # useApiClient
@@ -19,7 +19,7 @@ function UserProfile() {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
-    client.get('/wp/v2/users/me').then(response => {
+    client.get('/wp/v2/users/me').then((response) => {
       setUser(response.data);
     });
   }, [client]);

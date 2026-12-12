@@ -2,7 +2,7 @@
 sidebar_position: 5
 slug: /hooks/use-pages
 title: usePages
-description: "usePages hook reference: fetch WordPress pages with filtering and pagination support."
+description: 'usePages hook reference: fetch WordPress pages with filtering and pagination support.'
 ---
 
 # usePages
@@ -22,7 +22,7 @@ function PageList() {
 
   return (
     <ul>
-      {pages?.map(page => (
+      {pages?.map((page) => (
         <li key={page.id}>
           <a href={page.link}>{page.title.rendered}</a>
         </li>
@@ -34,9 +34,9 @@ function PageList() {
 
 ## Parameters
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `params` | `Record<string, any>` | Query parameters (optional) |
+| Parameter | Type                  | Description                 |
+| --------- | --------------------- | --------------------------- |
+| `params`  | `Record<string, any>` | Query parameters (optional) |
 
 ### Common Parameters
 
@@ -52,12 +52,12 @@ function PageList() {
 
 Returns a TanStack Query result object:
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `data` | `WpPost[] \| undefined` | Array of pages |
-| `isLoading` | `boolean` | Whether the query is loading |
-| `error` | `Error \| null` | Error object if the query failed |
-| `refetch` | `() => void` | Function to manually refetch pages |
+| Property    | Type                    | Description                        |
+| ----------- | ----------------------- | ---------------------------------- |
+| `data`      | `WpPost[] \| undefined` | Array of pages                     |
+| `isLoading` | `boolean`               | Whether the query is loading       |
+| `error`     | `Error \| null`         | Error object if the query failed   |
+| `refetch`   | `() => void`            | Function to manually refetch pages |
 
 ## Example: Navigation Menu
 
@@ -77,7 +77,7 @@ function Navigation() {
   return (
     <nav>
       <ul>
-        {pages?.map(page => (
+        {pages?.map((page) => (
           <li key={page.id}>
             <a href={page.link}>{page.title.rendered}</a>
           </li>

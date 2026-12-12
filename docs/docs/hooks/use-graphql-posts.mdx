@@ -2,7 +2,7 @@
 sidebar_position: 9
 slug: /hooks/use-graphql-posts
 title: useGraphQLPosts
-description: "useGraphQLPosts hook reference: fetch WordPress posts using WPGraphQL with type-safe fragments and queries."
+description: 'useGraphQLPosts hook reference: fetch WordPress posts using WPGraphQL with type-safe fragments and queries.'
 ---
 
 # useGraphQLPosts
@@ -22,7 +22,7 @@ function GraphQLPostList() {
 
   return (
     <ul>
-      {posts?.map(post => (
+      {posts?.map((post) => (
         <li key={post.id}>
           <h3>{post.title}</h3>
           <div dangerouslySetInnerHTML={{ __html: post.content }} />
@@ -37,16 +37,17 @@ function GraphQLPostList() {
 
 Returns a TanStack Query result object:
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `data` | `Post[] \| undefined` | Array of posts from GraphQL |
-| `isLoading` | `boolean` | Whether the query is loading |
-| `error` | `Error \| null` | Error object if the query failed |
-| `refetch` | `() => void` | Function to manually refetch posts |
+| Property    | Type                  | Description                        |
+| ----------- | --------------------- | ---------------------------------- |
+| `data`      | `Post[] \| undefined` | Array of posts from GraphQL        |
+| `isLoading` | `boolean`             | Whether the query is loading       |
+| `error`     | `Error \| null`       | Error object if the query failed   |
+| `refetch`   | `() => void`          | Function to manually refetch posts |
 
 ## How It Works
 
 The hook:
+
 1. Retrieves the GraphQL URL from configuration
 2. Creates a GraphQL client
 3. Executes a query using the `PostFragment`

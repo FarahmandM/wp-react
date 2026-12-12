@@ -2,7 +2,7 @@
 sidebar_position: 2
 slug: /hooks/use-auth
 title: useAuth
-description: "useAuth hook reference: access authentication state, user info, token, and refresh capabilities in your React components."
+description: 'useAuth hook reference: access authentication state, user info, token, and refresh capabilities in your React components.'
 ---
 
 # useAuth
@@ -26,25 +26,23 @@ function AuthStatus() {
       <button onClick={auth.logout}>Sign out</button>
     </div>
   ) : (
-    <button onClick={() => auth.login({ username: 'user', password: 'pass' })}>
-      Sign in
-    </button>
+    <button onClick={() => auth.login({ username: 'user', password: 'pass' })}>Sign in</button>
   );
 }
 ```
 
 ## Return Values
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `user` | `WpUser \| null` | The currently authenticated user object |
-| `token` | `string \| null` | The current JWT token |
-| `isAuthenticated` | `boolean` | Whether a user is currently authenticated |
-| `isLoading` | `boolean` | Whether authentication is in progress |
-| `error` | `Error \| null` | The last authentication error |
-| `login` | `(credentials) => Promise<void>` | Authenticate with username/password |
-| `logout` | `() => void` | Clear the authentication state |
-| `refreshToken` | `() => Promise<string>` | Refresh the current token |
+| Property          | Type                             | Description                               |
+| ----------------- | -------------------------------- | ----------------------------------------- |
+| `user`            | `WpUser \| null`                 | The currently authenticated user object   |
+| `token`           | `string \| null`                 | The current JWT token                     |
+| `isAuthenticated` | `boolean`                        | Whether a user is currently authenticated |
+| `isLoading`       | `boolean`                        | Whether authentication is in progress     |
+| `error`           | `Error \| null`                  | The last authentication error             |
+| `login`           | `(credentials) => Promise<void>` | Authenticate with username/password       |
+| `logout`          | `() => void`                     | Clear the authentication state            |
+| `refreshToken`    | `() => Promise<string>`          | Refresh the current token                 |
 
 ## Usage with Authentication
 
@@ -57,7 +55,7 @@ const handleLogin = async () => {
   try {
     await login({
       username: 'admin',
-      password: 'your-password'
+      password: 'your-password',
     });
   } catch (err) {
     console.error('Login failed:', err);
@@ -103,7 +101,7 @@ function SecureComponent() {
   useEffect(() => {
     if (isAuthenticated) {
       // Token is automatically attached by useApiClient
-      client.get('/wp/v2/users/me').then(response => {
+      client.get('/wp/v2/users/me').then((response) => {
         console.log('User data:', response.data);
       });
     }

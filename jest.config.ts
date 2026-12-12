@@ -8,16 +8,16 @@ const config: Config = {
   preset: 'ts-jest',
   testEnvironment: 'jsdom',
   moduleNameMapper: pathsToModuleNameMapper(compilerOptions.paths, {
-    prefix: '<rootDir>/'
+    prefix: '<rootDir>/',
   }),
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   transform: {
     '^.+\\.tsx?$': [
       'ts-jest',
       {
-        tsconfig: 'tsconfig.jest.json'
-      }
-    ]
+        tsconfig: 'tsconfig.jest.json',
+      },
+    ],
   },
   testPathIgnorePatterns: ['/node_modules/', '/dist/', '/examples/'],
 };

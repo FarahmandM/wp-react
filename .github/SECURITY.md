@@ -11,7 +11,7 @@ We release patches for security vulnerabilities for the latest major version.
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability within `wp-react`, please **do not open a public GitHub issue**. 
+If you discover a security vulnerability within `wp-react`, please **do not open a public GitHub issue**.
 
 Instead, please report it by emailing **[CivilForYou (at) yahoo.com]** (replace with your actual email) or by using the "Report a vulnerability" button on the GitHub Security tab.
 

@@ -1,5 +1,5 @@
-import {themes as prismThemes} from 'prism-react-renderer';
-import type {Config} from '@docusaurus/types';
+import { themes as prismThemes } from 'prism-react-renderer';
+import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
 // This runs in Node.js — Don't use client-side code here (browser APIs, JSX...)
@@ -13,33 +13,65 @@ const config: Config = {
       tagName: 'meta',
       attributes: {
         name: 'description',
-        content: 'wp-react is a modern, type-safe React toolkit for headless WordPress with REST and GraphQL support',
+        content:
+          'wp-react is a modern, type-safe React toolkit for headless WordPress with REST and GraphQL support',
       },
     },
     {
       tagName: 'meta',
       attributes: {
         property: 'og:description',
-        content: 'wp-react is a modern, type-safe React toolkit for building applications powered by the WordPress REST and GraphQL APIs.',
+        content:
+          'wp-react is a modern, type-safe React toolkit for building applications powered by the WordPress REST and GraphQL APIs.',
       },
     },
     { tagName: 'meta', attributes: { name: 'author', content: 'Farahmand Moslemi' } },
-    { tagName: 'meta', attributes: { name: 'google-site-verification', content: 'A7p57RfD_fv7WxtIzXDNrVZqx4IFtjZ4H8OsLIpuEdI' } },
+    {
+      tagName: 'meta',
+      attributes: {
+        name: 'google-site-verification',
+        content: 'A7p57RfD_fv7WxtIzXDNrVZqx4IFtjZ4H8OsLIpuEdI',
+      },
+    },
     { tagName: 'meta', attributes: { property: 'og:type', content: 'website' } },
     { tagName: 'meta', attributes: { property: 'og:url', content: 'https://wp-react.js.org/' } },
     { tagName: 'meta', attributes: { property: 'og:site_name', content: 'wp-react' } },
-    { tagName: 'meta', attributes: { property: 'og:image', content: 'https://wp-react.js.org/img/social-card.png' } },
+    {
+      tagName: 'meta',
+      attributes: { property: 'og:image', content: 'https://wp-react.js.org/img/social-card.png' },
+    },
     { tagName: 'meta', attributes: { name: 'twitter:card', content: 'summary_large_image' } },
-    { tagName: 'meta', attributes: { name: 'twitter:image', content: 'https://wp-react.js.org/img/social-card.png' } },
-    { tagName: 'meta', attributes: { name: 'theme-color', content: '#21759b', media: '(prefers-color-scheme: light)' } },
-    { tagName: 'meta', attributes: { name: 'theme-color', content: '#0a1929', media: '(prefers-color-scheme: dark)' } },
+    {
+      tagName: 'meta',
+      attributes: { name: 'twitter:image', content: 'https://wp-react.js.org/img/social-card.png' },
+    },
+    {
+      tagName: 'meta',
+      attributes: {
+        name: 'theme-color',
+        content: '#21759b',
+        media: '(prefers-color-scheme: light)',
+      },
+    },
+    {
+      tagName: 'meta',
+      attributes: {
+        name: 'theme-color',
+        content: '#0a1929',
+        media: '(prefers-color-scheme: dark)',
+      },
+    },
     {
       tagName: 'link',
       attributes: { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
     },
     {
       tagName: 'link',
-      attributes: { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: 'anonymous' },
+      attributes: {
+        rel: 'preconnect',
+        href: 'https://fonts.gstatic.com',
+        crossorigin: 'anonymous',
+      },
     },
     {
       tagName: 'link',
@@ -177,7 +209,6 @@ const config: Config = {
       darkTheme: prismThemes.dracula,
       additionalLanguages: ['bash', 'json', 'typescript', 'javascript', 'diff'],
     },
-
   } satisfies Preset.ThemeConfig,
 };
 
