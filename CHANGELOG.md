@@ -48,10 +48,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upgraded `open` to 11.0.4.
 - Upgraded `@testing-library/jest-dom` to 8.0.0.
 - Upgraded `jest-environment-jsdom` to 30.5.2 and `@testing-library/react` to 16.3.3.
-- Upgraded `rollup` to 4.70.1.
+- Upgraded `rollup` to 4.70.2.
 - Upgraded `@rollup/plugin-commonjs` to 29.1.0.
 - Upgraded `@rollup/plugin-typescript` to 12.3.1.
 - Upgraded `@rollup/plugin-alias` to 6.0.1.
+- Upgraded `@rollup/plugin-json` to 6.2.0.
 - Upgraded `typescript` to 6.0.3 and modernized `tsconfig.json` paths to resolve deprecation warnings.
 - Upgraded `dotenv` to 18.0.10.
 - Upgraded `@opentelemetry/sdk-trace-web` to 2.12.0.
