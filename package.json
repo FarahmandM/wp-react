@@ -1,130 +1,130 @@
 {
-    "name": "wp-react",
-    "version": "1.0.9",
-    "description": "A modern, type-safe React toolkit for headless WordPress with REST and GraphQL support.",
-    "author": "Farahmand Moslemi",
-    "license": "MIT",
-    "homepage": "https://wp-react.js.org",
-    "repository": {
-        "type": "git",
-        "url": "git+https://github.com/FarahmandM/wp-react.git"
-    },
-    "bugs": {
-        "url": "https://github.com/FarahmandM/wp-react/issues"
-    },
-    "engines": {
-        "node": ">=24.0.0"
-    },
-    "main": "./dist/index.cjs",
-    "module": "./dist/index.js",
-    "types": "./dist/index.d.ts",
-    "exports": {
-        ".": {
-            "types": "./dist/index.d.ts",
-            "import": "./dist/index.js",
-            "require": "./dist/index.cjs"
-        }
-    },
-    "type": "module",
-    "files": [
-        "dist",
-        "README.md",
-        "LICENSE",
-        "CHANGELOG.md"
-    ],
-    "bin": {
-        "wp-react-cli": "./dist/cli/index.js"
-    },
-    "scripts": {
-        "build": "npm run clean && rollup -c && tsc-alias",
-        "postbuild": "chmod +x ./dist/cli/index.js",
-        "dev": "rollup -c -w",
-        "test": "jest --coverage",
-        "update-license-years": "ts-node src/scripts/update-license-years.ts",
-        "prepublishOnly": "npm run update-license-years && npm run build && npm run test",
-        "lint": "eslint .",
-        "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,md}\"",
-        "typecheck": "tsc --noEmit",
-        "cli": "ts-node src/cli/index.ts",
-        "clean": "rm -rf ./dist ./coverage"
-    },
-    "keywords": [
-        "wp-react",
-        "react",
-        "wp",
-        "wordpress",
-        "headless",
-        "headless-wordpress",
-        "rest-api",
-        "wp-rest-api",
-        "graphql",
-        "wp-graphql",
-        "hooks",
-        "typescript",
-        "jwt",
-        "authentication",
-        "react-query",
-        "cli"
-    ],
-    "peerDependencies": {
-        "react": "^18.0.0 || ^19.0.0",
-        "react-dom": "^18.0.0 || ^19.0.0"
-    },
-    "devDependencies": {
-        "@eslint/js": "^9.39.4",
-        "@rollup/plugin-alias": "^6.0.1",
-        "@rollup/plugin-commonjs": "^29.0.3",
-        "@rollup/plugin-json": "^6.1.0",
-        "@rollup/plugin-node-resolve": "^16.0.1",
-        "@rollup/plugin-typescript": "^12.3.1",
-        "@testing-library/jest-dom": "^8.0.0",
-        "@testing-library/react": "^16.3.3",
-        "@types/express": "^5.0.3",
-        "@types/inquirer": "^9.0.8",
-        "@types/jest": "^30.0.0",
-        "@types/node": "^26.6.11",
-        "@types/react": "^19.3.3",
-        "@types/react-dom": "^19.3.0",
-        "dotenv": "^18.0.10",
-        "eslint": "^9.39.4",
-        "eslint-config-prettier": "^10.1.5",
-        "eslint-plugin-react": "^7.37.5",
-        "eslint-plugin-react-hooks": "^7.1.1",
-        "express": "^5.3.0",
-        "inquirer": "^14.3.1",
-        "jest": "^30.5.2",
-        "jest-environment-jsdom": "^30.5.2",
-        "open": "^11.0.4",
-        "prettier": "^3.9.10",
-        "react": "^19.3.1",
-        "react-dom": "^19.3.1",
-        "rollup": "^4.68.5",
-        "rollup-plugin-typescript-paths": "^1.5.0",
-        "ts-jest": "^29.4.15",
-        "ts-node": "^10.9.2",
-        "tsc-alias": "^1.9.12",
-        "tsconfig-paths": "^4.2.0",
-        "tslib": "^2.9.1",
-        "typescript": "^6.0.3",
-        "typescript-eslint": "^8.74.0"
-    },
-    "dependencies": {
-        "@opentelemetry/api": "^1.9.1",
-        "@opentelemetry/sdk-trace-web": "^2.12.0",
-        "@tanstack/react-query": "^5.108.4",
-        "@tanstack/react-query-devtools": "^5.108.4",
-        "@types/inquirer": "^9.0.8",
-        "axios": "^1.21.1",
-        "dompurify": "^3.5.0",
-        "follow-redirects": "^1.16.3",
-        "graphql-request": "^7.1.2"
-    },
-    "overrides": {
-        "form-data": "^4.0.6",
-        "js-yaml": "^4.3.2"
-    },
-    "allowScripts": {
-        "@parcel/watcher@2.6.0": true,
-        "unrs-resolver@1.12.2": true
+  "name": "wp-react",
+  "version": "1.0.9",
+  "description": "A modern, type-safe React toolkit for headless WordPress with REST and GraphQL support.",
+  "author": "Farahmand Moslemi",
+  "license": "MIT",
+  "homepage": "https://wp-react.js.org",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FarahmandM/wp-react.git"
+  },
+  "bugs": {
+    "url": "https://github.com/FarahmandM/wp-react/issues"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
     }
+  },
+  "type": "module",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "bin": {
+    "wp-react-cli": "./dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "npm run clean && rollup -c && tsc-alias",
+    "postbuild": "chmod +x ./dist/cli/index.js",
+    "dev": "rollup -c -w",
+    "test": "jest --coverage",
+    "update-license-years": "ts-node src/scripts/update-license-years.ts",
+    "prepublishOnly": "npm run update-license-years && npm run build && npm run test",
+    "lint": "eslint .",
+    "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,md}\"",
+    "typecheck": "tsc --noEmit",
+    "cli": "ts-node src/cli/index.ts",
+    "clean": "rm -rf ./dist ./coverage"
+  },
+  "keywords": [
+    "wp-react",
+    "react",
+    "wp",
+    "wordpress",
+    "headless",
+    "headless-wordpress",
+    "rest-api",
+    "wp-rest-api",
+    "graphql",
+    "wp-graphql",
+    "hooks",
+    "typescript",
+    "jwt",
+    "authentication",
+    "react-query",
+    "cli"
+  ],
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@rollup/plugin-alias": "^6.0.1",
+    "@rollup/plugin-commonjs": "^29.1.0",
+    "@rollup/plugin-json": "^6.1.0",
+    "@rollup/plugin-node-resolve": "^16.0.1",
+    "@rollup/plugin-typescript": "^12.3.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/express": "^5.0.3",
+    "@types/inquirer": "^9.0.8",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "dotenv": "^18.0.10",
+    "eslint": "^9.39.4",
+    "eslint-config-prettier": "^10.1.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "express": "^5.3.0",
+    "inquirer": "^15.0.0",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
+    "open": "^11.0.4",
+    "prettier": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rollup": "^4.70.1",
+    "rollup-plugin-typescript-paths": "^1.5.0",
+    "ts-jest": "^29.4.15",
+    "ts-node": "^10.9.2",
+    "tsc-alias": "^1.9.12",
+    "tsconfig-paths": "^4.2.0",
+    "tslib": "^2.9.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "^1.9.1",
+    "@opentelemetry/sdk-trace-web": "^2.12.0",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-query-devtools": "^5.108.7",
+    "@types/inquirer": "^9.0.8",
+    "axios": "^1.21.1",
+    "dompurify": "^3.5.0",
+    "follow-redirects": "^1.16.3",
+    "graphql-request": "^7.1.2"
+  },
+  "overrides": {
+    "form-data": "^4.0.6",
+    "js-yaml": "^4.3.2"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.6.0": true,
+    "unrs-resolver@1.12.2": true
+  }
 }
