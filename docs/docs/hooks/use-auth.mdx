@@ -33,33 +33,26 @@ function AuthStatus() {
 
 ## Return Values
 
-| Property          | Type                             | Description                               |
-| ----------------- | -------------------------------- | ----------------------------------------- |
-| `user`            | `WpUser \| null`                 | The currently authenticated user object   |
-| `token`           | `string \| null`                 | The current JWT token                     |
-| `isAuthenticated` | `boolean`                        | Whether a user is currently authenticated |
-| `isLoading`       | `boolean`                        | Whether authentication is in progress     |
-| `error`           | `Error \| null`                  | The last authentication error             |
-| `login`           | `(credentials) => Promise<void>` | Authenticate with username/password       |
-| `logout`          | `() => void`                     | Clear the authentication state            |
-| `refreshToken`    | `() => Promise<string>`          | Refresh the current token                 |
+| Property          | Type                             | Description                                                             |
+| ----------------- | -------------------------------- | ----------------------------------------------------------------------- |
+| `user`            | `WpUser \| null`                 | The current user (loaded from `/wp/v2/users/me`)                        |
+| `isAuthenticated` | `boolean`                        | Whether a user is logged in                                             |
+| `isLoading`       | `boolean`                        | True while logging in or restoring a session on page load               |
+| `error`           | `string \| undefined`            | The last login error message                                            |
+| `login`           | `(credentials) => Promise<void>` | Log in with username/password. Sets `error` on failure; does not throw. |
+| `logout`          | `() => void`                     | Clear the tokens, the user and the React Query cache                    |
+| `refreshToken`    | `() => Promise<string \| null>`  | Refresh the access token manually (normally automatic)                  |
 
 ## Usage with Authentication
 
 ### Login
 
 ```tsx
-const { login, error } = useAuth();
+const { login, error, isLoading } = useAuth();
 
 const handleLogin = async () => {
-  try {
-    await login({
-      username: 'admin',
-      password: 'your-password',
-    });
-  } catch (err) {
-    console.error('Login failed:', err);
-  }
+  await login({ username, password });
+  // On failure `error` contains a message; on success `isAuthenticated` is true.
 };
 ```
 
@@ -74,24 +67,31 @@ const handleLogout = () => {
 };
 ```
 
-### Token Refresh
+### Token Storage and Sessions
 
-The hook automatically handles token refresh when used with `useApiClient`. You can also manually refresh:
+Tokens are kept in memory by default. To keep users logged in across reloads, use an HttpOnly refresh cookie (`withCredentials: true`) or choose `tokenStorage: 'session'` / `'local'`. See [Security & Production Setup](https://github.com/FarahmandM/wp-react#-security--production-setup) for the trade-offs.
 
 ```tsx
-const { refreshToken, token } = useAuth();
+<WpConfigProvider config={{ restUrl: 'https://cms.example.com/wp-json', withCredentials: true }}>
+  <WpAuthProvider>
+    <App />
+  </WpAuthProvider>
+</WpConfigProvider>
+```
 
-const handleRefresh = async () => {
-  const newToken = await refreshToken();
-  console.log('New token:', newToken);
-};
+### Token Refresh
+
+Requests made by the hooks and by `useApiClient` refresh the token automatically on a `401`. If the refresh fails, the user is logged out. You can also refresh manually:
+
+```tsx
+const { refreshToken } = useAuth();
+const newToken = await refreshToken(); // null if the session could not be refreshed
 ```
 
 ## Integration with useApiClient
 
-`useAuth` works seamlessly with `useApiClient` to automatically attach tokens and handle refresh on 401 errors:
-
 ```tsx
+import { useEffect } from 'react';
 import { useAuth, useApiClient } from 'wp-react';
 
 function SecureComponent() {
@@ -100,10 +100,7 @@ function SecureComponent() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      // Token is automatically attached by useApiClient
-      client.get('/wp/v2/users/me').then((response) => {
-        console.log('User data:', response.data);
-      });
+      client.get('/wp/v2/users/me?context=edit').then((me) => console.log(me));
     }
   }, [isAuthenticated, client]);
 

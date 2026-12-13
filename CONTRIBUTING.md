@@ -47,14 +47,17 @@ git checkout -b fix/your-bug-fix
 
 ## 📜 Development Scripts
 
-| Command          | Description                              |
-| ---------------- | ---------------------------------------- |
-| `npm run dev`    | Watch for file changes and rebuild       |
-| `npm run build`  | Build the library and CLI for production |
-| `npm run test`   | Run unit tests via Jest                  |
-| `npm run lint`   | Check code for ESLint errors             |
-| `npm run format` | Format code automatically with Prettier  |
-| `npm run clean`  | Clear the `dist/` folder                 |
+| Command                 | Description                                        |
+| ----------------------- | -------------------------------------------------- |
+| `npm run dev`           | Watch for file changes and rebuild                 |
+| `npm run build`         | Build the library and CLI for production           |
+| `npm run test`          | Run unit tests via Jest (with coverage thresholds) |
+| `npm run typecheck`     | Type-check the library and the tests               |
+| `npm run check:package` | Verify the built package (exports and types)       |
+| `npm run lint`          | Check code for ESLint errors                       |
+| `npm run format`        | Format code automatically with Prettier            |
+| `npm run format:check`  | Check formatting (as CI does)                      |
+| `npm run clean`         | Clear the `dist/` folder                           |
 
 ## ✅ Before Submitting a Pull Request
 

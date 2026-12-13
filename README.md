@@ -86,7 +86,7 @@ Create a component to fetch and display your WordPress data.
 
 ```tsx
 // BlogFeed.tsx
-import { usePosts } from 'wp-react';
+import { usePosts, sanitizeHtml } from 'wp-react';
 
 export const BlogFeed = () => {
   const { posts, isLoading, error } = usePosts({ per_page: 5 });
@@ -98,8 +98,9 @@ export const BlogFeed = () => {
     <div>
       {posts.map((post) => (
         <article key={post.id}>
-          <h2 dangerouslySetInnerHTML={{ __html: post.title.rendered }} />
-          <div dangerouslySetInnerHTML={{ __html: post.content.rendered }} />
+          {/* Always sanitize WordPress HTML before rendering it (or use <WpPost />). */}
+          <h2 dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.title.rendered) }} />
+          <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.content.rendered) }} />
         </article>
       ))}
     </div>
@@ -121,11 +122,12 @@ You might wonder: _"If I pass the `config` prop directly to `WpConfigProvider`, 
 Rely on the `.env` file. The CLI works out of the box, and your React app reads it automatically.
 
 ```tsx
+{
+  /* Reads .env automatically */
+}
 <WpConfigProvider>
-  {' '}
-  {/* Reads .env automatically */}
   <YourApp />
-</WpConfigProvider>
+</WpConfigProvider>;
 ```
 
 **Option B: Hardcoded Config**
@@ -228,25 +230,25 @@ const Gallery = () => {
 
 ### Providers
 
-| Component            | Props                                                           | Description                                                                  |
-| -------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `WpConfigProvider`   | `config?: Partial<WpConfig>`, `loadEnvDefaults?: boolean`       | Sets API endpoints. Reads `.env` automatically if `loadEnvDefaults` is true. |
-| `WpAuthProvider`     | `children: ReactNode`                                           | Manages JWT authentication state and token refreshing.                       |
-| `ReactQueryProvider` | `dehydratedState?: DehydratedState`, `enableDevtools?: boolean` | Wraps the app in React Query with SSR hydration support.                     |
+| Component            | Props                                                                                   | Description                                                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `WpConfigProvider`   | `config?: Partial<WpConfig>`, `loadEnvDefaults?: boolean`                               | Sets API endpoints and options, and provides the shared REST client. Reads `.env` automatically if `loadEnvDefaults` is true. |
+| `WpAuthProvider`     | `children: ReactNode`                                                                   | Manages JWT authentication state and token refreshing.                                                                        |
+| `ReactQueryProvider` | `dehydratedState?: DehydratedState`, `enableDevtools?: boolean`, `client?: QueryClient` | Wraps the app in React Query with SSR hydration support. Devtools are lazy-loaded.                                            |
 
 ### Hooks
 
-| Hook              | Arguments         | Returns                                                         | Description                                                |
-| ----------------- | ----------------- | --------------------------------------------------------------- | ---------------------------------------------------------- |
-| `usePosts`        | `params?: object` | `{ posts, totalPages, totalItems, isLoading, error, refetch }`  | Fetches posts with pagination headers.                     |
-| `usePost`         | `id: number`      | `UseQueryResult<WpPost>`                                        | Fetches a single post by ID.                               |
-| `usePages`        | `params?: object` | `UseQueryResult<WpPost[]>`                                      | Fetches WordPress pages.                                   |
-| `useCategories`   | `params?: object` | `{ categories, isLoading, error, refetch }`                     | Fetches categories.                                        |
-| `useUser`         | `id: number`      | `{ user, isLoading, error, refetch }`                           | Fetches a user by ID.                                      |
-| `useMedia`        | `params?: object` | `UseQueryResult<WpMedia[]>`                                     | Fetches media library items.                               |
-| `useAuth`         | -                 | `{ user, login, logout, refreshToken, error, isAuthenticated }` | Handles authentication state and actions.                  |
-| `useGraphQLPosts` | -                 | `UseQueryResult<WpGraphQLPost[]>`                               | Fetches posts via WPGraphQL.                               |
-| `useApiClient`    | -                 | `WpRestClient`                                                  | Returns an Axios instance with auth interceptors attached. |
+| Hook              | Arguments         | Returns                                                                    | Description                                                                                    |
+| ----------------- | ----------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `usePosts`        | `params?: object` | `{ posts, totalPages, totalItems, isLoading, error, refetch }`             | Fetches posts with pagination headers.                                                         |
+| `usePost`         | `id: number`      | `UseQueryResult<WpPost>`                                                   | Fetches a single post by ID.                                                                   |
+| `usePages`        | `params?: object` | `UseQueryResult<WpPost[]>`                                                 | Fetches WordPress pages.                                                                       |
+| `useCategories`   | `params?: object` | `{ categories, isLoading, error, refetch }`                                | Fetches categories.                                                                            |
+| `useUser`         | `id: number`      | `{ user, isLoading, error, refetch }`                                      | Fetches a user by ID.                                                                          |
+| `useMedia`        | `params?: object` | `UseQueryResult<WpMedia[]>`                                                | Fetches media library items.                                                                   |
+| `useAuth`         | -                 | `{ user, login, logout, refreshToken, error, isLoading, isAuthenticated }` | Authentication state and actions. Restores the session on load.                                |
+| `useGraphQLPosts` | -                 | `UseQueryResult<WpGraphQLPost[]>`                                          | Fetches posts via WPGraphQL.                                                                   |
+| `useApiClient`    | -                 | `WpRestClient`                                                             | The shared authenticated REST client (`get`, `getWithMeta`, `post`, `put`, `patch`, `delete`). |
 
 ### Components
 
@@ -277,6 +279,62 @@ REACT_APP_JWT_REFRESH_URL=https://YOUR_WP_WEBSITE.com/wp-json/jwt-auth/v1/token/
 # Optional: Cache TTL in milliseconds (Default: 300000 / 5 mins)
 REACT_APP_CACHE_TTL=300000
 ```
+
+`process.env` is only available with bundlers that provide it (Create React App, Next.js, webpack). With Vite, pass the values explicitly, e.g. `config={{ restUrl: import.meta.env.VITE_WP_REST_URL }}`.
+
+### `WpConfig` options
+
+| Option            | Default                               | Description                                                                      |
+| ----------------- | ------------------------------------- | -------------------------------------------------------------------------------- |
+| `restUrl`         | env                                   | REST root, e.g. `https://example.com/wp-json` (a trailing `/wp/v2` is accepted). |
+| `graphqlUrl`      | env                                   | WPGraphQL endpoint.                                                              |
+| `authUrl`         | `<restUrl>/jwt-auth/v1/token`         | JWT login endpoint.                                                              |
+| `refreshUrl`      | `<restUrl>/jwt-auth/v1/token/refresh` | JWT refresh endpoint.                                                            |
+| `tokenStorage`    | `'memory'`                            | `'memory'`, `'session'`, `'local'` or a custom `{ get, set, remove }`.           |
+| `withCredentials` | `false`                               | Send cookies (HttpOnly refresh-cookie setups).                                   |
+| `trustedOrigins`  | `[]`                                  | Extra origins allowed to receive the access token.                               |
+| `headers`         | –                                     | Extra headers for every request.                                                 |
+| `defaultParams`   | –                                     | Query params merged into every REST GET (e.g. `{ lang: 'en' }`).                 |
+| `timeout`         | `10000`                               | Request timeout in ms.                                                           |
+| `cacheTtl`        | `300000`                              | Default React Query stale time.                                                  |
+| `debug`           | `false`                               | Log request method and URL (never headers or bodies).                            |
+
+---
+
+## 🔒 Security & Production Setup
+
+### Where tokens are stored
+
+By default tokens are kept **in memory only** (`tokenStorage: 'memory'`). An injected script cannot read them back from `localStorage`, but the user is logged out on reload. Pick one of:
+
+| Setup                                     | Config                    | Survives reload | Notes                                                                                                                                                                                                                                   |
+| ----------------------------------------- | ------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **HttpOnly refresh cookie (recommended)** | `withCredentials: true`   | ✅              | WordPress sets the refresh token as an `HttpOnly; Secure; SameSite` cookie (e.g. the _JWT Auth_ plugin by Useful Team). The access token stays in memory and is renewed on load. Needs CORS with credentials for your front-end origin. |
+| Memory only (default)                     | –                         | ❌              | Safest when you can't use cookies.                                                                                                                                                                                                      |
+| `sessionStorage`                          | `tokenStorage: 'session'` | ✅ (same tab)   | Readable by any script on the page.                                                                                                                                                                                                     |
+| `localStorage`                            | `tokenStorage: 'local'`   | ✅              | Readable by any script on the page: an XSS bug means a stolen session. Not recommended.                                                                                                                                                 |
+
+```tsx
+<WpConfigProvider config={{ restUrl: 'https://cms.example.com/wp-json', withCredentials: true }}>
+```
+
+### What the library does for you
+
+- The access token is only sent to the origins of `restUrl`, `graphqlUrl`, `authUrl` and `refreshUrl` (plus any `trustedOrigins`). Requests to any other host never get the `Authorization` header or cookies.
+- On a `401` the token is refreshed **once** (shared between concurrent requests) and the request retried once; if the refresh fails the session is cleared and `useAuth()` reports logged out.
+- `logout()` clears the tokens and the React Query cache, so private data is not left behind on shared devices.
+- `sanitizeHtml`, `<WpPost>` and `<WpImage>` strip scripts, event handlers and `javascript:` URLs. `<iframe>` is only kept for allowlisted https hosts (YouTube and Vimeo by default) and is always sandboxed. Configure it with `configureSanitizer({ allowedIframeHosts: [...] })`.
+- `<WpMenu>` and `<WpImage>` drop `javascript:`, `data:` and similar URLs (`safeUrl()` is exported too).
+- With server-side rendering there is no DOM, so `sanitizeHtml` **escapes** the HTML instead of rendering it. To render sanitized HTML on the server, pass a DOM: `configureSanitizer({ window: new JSDOM('').window })`.
+
+### WordPress requirements
+
+- **Login:** a JWT plugin exposing `POST /wp-json/jwt-auth/v1/token`. Automatic refresh additionally needs `/jwt-auth/v1/token/refresh`, which the classic _JWT Authentication for WP REST API_ plugin does **not** provide (with it, users simply log in again when the token expires).
+- Serve WordPress over **HTTPS** and restrict CORS to your front-end origin.
+
+### Errors
+
+Every failed request rejects with a `WpApiError` with `status`, `code` (the WordPress error code) and `data`. React Query does not retry 4xx errors (except 408/429).
 
 ---
 

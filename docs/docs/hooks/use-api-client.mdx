@@ -7,91 +7,67 @@ description: 'useApiClient hook reference: get an authenticated Axios client wit
 
 # useApiClient
 
-The `useApiClient` hook provides an authenticated Axios client that automatically attaches JWT tokens to requests and handles token refresh on 401 errors.
+`useApiClient` returns the shared, authenticated `WpRestClient` of the nearest `WpConfigProvider`. Every hook in wp-react uses the same client.
 
 ## Basic Usage
 
 ```tsx
-import { useApiClient } from 'wp-react';
+import { useEffect, useState } from 'react';
+import { useApiClient, type WpUser } from 'wp-react';
 
 function UserProfile() {
   const client = useApiClient();
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState<WpUser | null>(null);
 
   useEffect(() => {
-    client.get('/wp/v2/users/me').then((response) => {
-      setUser(response.data);
-    });
+    // Methods resolve to the response body directly.
+    client.get<WpUser>('/wp/v2/users/me').then(setUser);
   }, [client]);
 
   if (!user) return <div>Loading...</div>;
-
   return <div>Welcome, {user.name}!</div>;
 }
 ```
 
+## Methods
+
+| Method                                          | Returns                                              |
+| ----------------------------------------------- | ---------------------------------------------------- |
+| `get<T>(endpoint, params?, config?)`            | `Promise<T>`                                         |
+| `getWithMeta<T>(endpoint, params?, config?)`    | `Promise<{ data: T; headers; total?; totalPages? }>` |
+| `post<T>(endpoint, data?, config?)`             | `Promise<T>`                                         |
+| `put<T>` / `patch<T>(endpoint, data?, config?)` | `Promise<T>`                                         |
+| `delete<T>(endpoint, config?)`                  | `Promise<T>`                                         |
+
+`config` accepts any axios option plus `skipAuth` (don't send the token) and `skipAuthRefresh` (don't refresh on 401).
+
 ## Features
 
-- **Automatic Token Attachment**: Adds `Authorization: Bearer <token>` header to all requests
-- **Token Refresh**: Automatically refreshes expired tokens on 401 responses
-- **Request Retry**: Retries failed requests with the new token after refresh
-- **Memoized**: Client instance is memoized based on user token and config
+- **Scoped token attachment**: `Authorization: Bearer <token>` is added only to requests for the configured WordPress origins (`restUrl`, `graphqlUrl`, `authUrl`, `refreshUrl`, `trustedOrigins`). Requests to any other host never receive the token or cookies.
+- **Token refresh**: on a `401`, the token is refreshed once (concurrent requests share the refresh) and the request is retried once. If the refresh fails, the session is cleared.
+- **Consistent errors**: every failure rejects with a `WpApiError` (`status`, `code`, `data`, `message`).
+- **Stable**: the same instance is returned on every render, so it is safe in dependency arrays.
 
-## How It Works
-
-### Request Interceptor
-
-```typescript
-// Automatically adds token to outgoing requests
-instance.client.interceptors.request.use((config) => {
-  if (user?.token) {
-    config.headers.set('Authorization', `Bearer ${user.token}`);
-  }
-  return config;
-});
-```
-
-### Response Interceptor
-
-```typescript
-// Handles 401 errors by refreshing token and retrying
-instance.client.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    if (error.response?.status === 401) {
-      const newToken = await refreshToken();
-      error.config.headers['Authorization'] = `Bearer ${newToken}`;
-      return instance.client(error.config);
-    }
-    return Promise.reject(error);
-  }
-);
-```
-
-## Example: Custom Authenticated Endpoint
+## Example: Error Handling
 
 ```tsx
-import { useApiClient } from 'wp-react';
+import { useApiClient, WpApiError } from 'wp-react';
 
 function CustomData() {
   const client = useApiClient();
-  const [data, setData] = useState(null);
 
-  const fetchCustomData = async () => {
+  const load = async () => {
     try {
-      const response = await client.get('/wp/v2/custom-endpoint');
-      setData(response.data);
+      return await client.get('/my-plugin/v1/data');
     } catch (error) {
-      console.error('Failed to fetch:', error);
+      if (error instanceof WpApiError && error.status === 403) {
+        // not allowed
+      }
+      throw error;
     }
   };
 
-  return (
-    <div>
-      <button onClick={fetchCustomData}>Load Custom Data</button>
-      {data && <pre>{JSON.stringify(data, null, 2)}</pre>}
-    </div>
-  );
+  return <button onClick={load}>Load</button>;
 }
 ```
 
@@ -104,16 +80,12 @@ function CreatePost() {
   const client = useApiClient();
 
   const handleCreate = async () => {
-    try {
-      const response = await client.post('/wp/v2/posts', {
-        title: 'My New Post',
-        content: 'Hello, world!',
-        status: 'publish',
-      });
-      console.log('Created:', response.data);
-    } catch (error) {
-      console.error('Failed to create:', error);
-    }
+    const post = await client.post<{ id: number }>('/wp/v2/posts', {
+      title: 'My New Post',
+      content: 'Hello, world!',
+      status: 'draft',
+    });
+    console.log('Created post', post.id);
   };
 
   return <button onClick={handleCreate}>Create Post</button>;
@@ -122,9 +94,8 @@ function CreatePost() {
 
 ## Requirements
 
-- Must be wrapped in `WpConfigProvider` for `restUrl`
-- Must be wrapped in `WpAuthProvider` for authentication
-- User must be authenticated for token to be attached
+- Wrap your app in `WpConfigProvider` (or call `initializeWpReact()`) to set `restUrl`.
+- Wrap it in `WpAuthProvider` to log in; the client sends the token whenever one is stored.
 
 ## Next Steps
 

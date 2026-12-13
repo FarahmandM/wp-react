@@ -7,7 +7,83 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+> **Upgrade notes.** This release contains security fixes that change defaults. Consider releasing it as **2.0.0**.
+>
+> - Tokens are now kept **in memory** by default instead of `localStorage`, so users are logged out on reload unless you
+>   configure `withCredentials: true` (HttpOnly refresh cookie, recommended) or `tokenStorage: 'session' | 'local'`.
+> - `@tanstack/react-query` is now a **peer dependency**: install it in your app (`npm i @tanstack/react-query`).
+> - Failed requests reject with `WpApiError` (`status`, `code`, `data`) instead of `AxiosError` / generic `Error`.
+>   `error.response.status` still works.
+> - `useGraphQLClient()` now returns a `WpGraphQLClient` built from `WpConfigProvider`.
+> - `<iframe>` in post content is only kept for allowlisted hosts (YouTube, Vimeo by default; see `configureSanitizer`).
+
+### Security
+
+- The access token is only attached to requests for the configured WordPress origins; requests to any other host never
+  receive the `Authorization` header or cookies (previously it was sent to any URL).
+- Token refresh posted the refresh token to a relative URL, i.e. to the front-end's own server. It now always uses the
+  configured WordPress refresh endpoint.
+- Tokens are stored in memory by default; configurable via `tokenStorage`. Cookie-based refresh via `withCredentials`.
+  Tokens left in `localStorage` by older versions are removed on logout.
+- `sanitizeHtml`: iframes restricted to an https host allowlist and always sandboxed; the `allow` attribute (camera,
+  microphone, geolocation delegation) and `srcdoc` are removed; `target="_blank"` links get `rel="noopener noreferrer"`;
+  uses a private DOMPurify instance so the app's own DOMPurify is not modified.
+- `sanitizeHtml` returned HTML **unsanitized** during server-side rendering (DOMPurify has no DOM there); it now escapes
+  the input, or sanitizes with a DOM supplied via `configureSanitizer({ window })`.
+- `<WpMenu>` and `<WpImage>` reject `javascript:`, `data:` and similar URLs (React 18 rendered them). New `safeUrl()`.
+- `logout()` clears the React Query cache so private data does not remain in memory.
+- CLI OAuth: PKCE now uses `S256` instead of `plain`, adds and verifies a `state` parameter, URL-encodes parameters,
+  sends the token request form-encoded, listens on `127.0.0.1` only (was all interfaces), times out after 5 minutes and
+  sends a strict CSP on the callback page.
+- CLI no longer prints full tokens; they are masked.
+- CLI dependencies are no longer bundled into `dist/cli`, so `npm audit` in consumer projects sees them. `express` was
+  replaced by Node's built-in `http` module.
+- Publish workflow: install scripts disabled, release tag must match `package.json`, tests run before publishing and
+  OIDC publish permission is limited to the publish job. Docs workflow: Pages permissions limited to the deploy job.
+
+### Fixed
+
+- GraphQL client never retried after a token refresh (its own `catch` swallowed the retry signal).
+- `useApiClient` could loop forever on repeated `401` responses and refreshed twice per request.
+- `lazyGraphQLClient` read the wrong storage key (`access_token`); removed in favor of `WpGraphQLClient`.
+- `useGraphQLPosts` ignored `WpConfigProvider` and only read the global config.
+- Login state was lost on reload while tokens remained; `WpAuthProvider` now restores the session on mount, and logs
+  the user out when a refresh fails anywhere.
+- The logged-in user had `id: 0`; the real user is now loaded from `/wp/v2/users/me`.
+- `wp-react-cli init` deleted every variable in the `.env` file that did not start with `REACT_APP_` and did not escape
+  values. It now only updates its own keys, keeps comments, validates input and creates the file with `0600`.
+- `wp-react-cli check` did not wait for its checks and always exited with 0; it now reports failures with exit code 1.
+- `useMedia` used `fetch` without auth or HTTP error handling.
+- `get`/`post` and `put`/`delete` handled errors differently; React Query's "don't retry 404" check only worked for some.
+- REST URLs given as `.../wp-json/wp/v2` (as `.env.example` and the CLI suggested) produced `/wp/v2/wp/v2/...` URLs.
+- `WpConfigProvider` required a `config` prop although the README showed it without one.
+- The `headers`, `defaultParams` and `debug` config options were ignored; `cacheTtl` now sets the default stale time.
+- Inline `config` objects no longer recreate API clients on every render.
+- `initializeWpReact()` returned the literal `'__VERSION__'`.
+- Type declarations did not resolve under `moduleResolution: node16/nodenext`, and CommonJS consumers got ESM types.
+  Declarations are now bundled into `dist/index.d.ts` and `dist/index.d.cts`.
+- Removed the broken root `index.ts` and dead/commented-out code.
+
 ### Added
+
+- `WpApiError`, `WpRestClient.fromConfig`, `getWithMeta`, `patch`, `useRestClient`, `usePages` and `useApiClient`
+  exports, `createWpQueryClient`, `configureTokenStorage`, `onAuthTokenChange`, `configureSanitizer`, `safeUrl`.
+- Config options: `tokenStorage`, `withCredentials`, `trustedOrigins`, `timeout`.
+- `ReactQueryProvider` accepts a `client`; devtools are lazy-loaded so they stay out of production bundles.
+- Test suite rewritten: 110 tests covering token handling, refresh, origin scoping, sanitization, components, hooks and
+  the CLI (including the OAuth callback server), with coverage thresholds.
+- CI workflow for pull requests: lint, format check, typecheck, tests (Node 24 and 26, plus React 18), build, package
+  checks (`publint`, `are-the-types-wrong`), CLI smoke test and production dependency audit.
+- Dependabot updates for GitHub Actions.
+
+### Removed
+
+- Unused dependencies: `follow-redirects`, `@opentelemetry/sdk-trace-web`, `@types/inquirer` (runtime), `express`,
+  `tsc-alias`.
+
+### Documentation site and tooling
+
+#### Added
 
 - Launched documentation site powered by Docusaurus, live at `wp-react.js.org`.
 - Added GitHub Pages workflow to automatically build and deploy the docs on push to `master`.
@@ -17,7 +93,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added an "About" page (`/about`) detailing the creator's background across CMS and frontend ecosystems.
 - Added `homepage` field to `package.json` and a prominent docs link in the README.
 
-### Changed
+#### Changed
 
 - Upgraded development runtime to Node 26 in preparation for LTS release.
 - Updated GitHub Actions workflows to use Node 26.
@@ -26,19 +102,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Loaded custom web fonts (Inter, Space Grotesk, JetBrains Mono) for improved documentation typography.
 - Configured Dependabot to ignore the `docs/` directory and hold back on ESLint 10 / TypeScript 7 due to ecosystem incompatibilities.
 
-### Fixed
+#### Fixed
 
 - Updated `jest.config.ts` to use Node 22+ compliant JSON imports (`with { type: 'json' }`) to resolve parsing errors in newer Node runtimes.
 - Fixed Jest `moduleNameMapper` to align with updated TypeScript path resolution.
 
-### CI/CD
+#### CI/CD
 
 - Updated GitHub Actions to `v7` and CodeQL to `v4` to resolve Node 20 deprecation warnings.
 - Configured CodeQL to scan both TypeScript source code and GitHub Actions workflows for vulnerabilities.
 - Configured Dependabot to only monitor the root `package.json` to prevent conflicts with the documentation site.
 - Configured Dependabot to ignore `eslint@10.x`, `@eslint/js@10.x`, and `typescript@7.x` until the broader ecosystem supports them.
 
-### Dependencies
+#### Dependencies
 
 - Held `@opentelemetry/api` at 1.9.1 due to SDK peer dependency constraint.
 - Resolved `brace-expansion` DoS advisory via lockfile re-resolution.
