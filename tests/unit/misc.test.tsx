@@ -142,3 +142,10 @@ test.each([
   expect(out).not.toMatch(/[<>]/);
   expect(out).toBe(expected);
 });
+
+test('toPlainText is linear on adversarial input', () => {
+  const started = Date.now();
+  expect(toPlainText('<'.repeat(200000))).toBe('');
+  expect(toPlainText('<a'.repeat(100000))).toBe('a'.repeat(100000));
+  expect(Date.now() - started).toBeLessThan(500);
+});
