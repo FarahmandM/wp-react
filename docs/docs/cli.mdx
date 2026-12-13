@@ -14,8 +14,10 @@ wp-react includes a command-line interface to help you configure your project en
 The CLI is included with wp-react. No separate installation needed.
 
 ```bash
-npx wp-react-cli <command>
+npx -p wp-react wp-react-cli <command>
 ```
+
+> Use `npx -p wp-react wp-react-cli …` (as shown), not `npx wp-react-cli`: outside a project that has wp-react installed, the short form downloads and runs an **unrelated** npm package that is also named `wp-react-cli`.
 
 ## Commands
 
@@ -24,7 +26,7 @@ npx wp-react-cli <command>
 Initialize your project by creating or updating a `.env` configuration file. The CLI will prompt you for your WordPress API endpoints and cache settings.
 
 ```bash
-npx wp-react-cli init
+npx -p wp-react wp-react-cli init
 ```
 
 #### What It Does
@@ -45,7 +47,7 @@ npx wp-react-cli init
 #### Example Output
 
 ```bash
-$ npx wp-react-cli init
+$ npx -p wp-react wp-react-cli init
 🔧 wp-react CLI Configurator
 
 ? WordPress REST API base URL: https://YOUR_WP_WEBSITE/wp-json/wp/v2
@@ -75,7 +77,7 @@ REACT_APP_CACHE_TTL="300000"
 Preview the `.env` file without writing it:
 
 ```bash
-npx wp-react-cli init --dry-run
+npx -p wp-react wp-react-cli init --dry-run
 ```
 
 ### `login`
@@ -83,7 +85,7 @@ npx wp-react-cli init --dry-run
 Test authentication with your WordPress site using JWT or OAuth.
 
 ```bash
-npx wp-react-cli login
+npx -p wp-react wp-react-cli login
 ```
 
 #### JWT Login
@@ -91,7 +93,7 @@ npx wp-react-cli login
 Tests JWT authentication using credentials from your `.env` file:
 
 ```bash
-$ npx wp-react-cli login
+$ npx -p wp-react wp-react-cli login
 ? Select login method: JWT
 ? Username: admin
 ? Password: ****
@@ -105,7 +107,7 @@ User: Admin User
 Starts an OAuth flow that opens your browser for authentication:
 
 ```bash
-$ npx wp-react-cli login
+$ npx -p wp-react wp-react-cli login
 ? Select login method: OAuth
 ? OAuth Authorization URL: https://YOUR_WP_WEBSITE/oauth/authorize
 ? OAuth Token Exchange URL: https://YOUR_WP_WEBSITE/oauth/token
@@ -119,13 +121,13 @@ $ npx wp-react-cli login
 Validate that your WordPress API endpoints (from `.env`) are reachable and responding correctly.
 
 ```bash
-npx wp-react-cli check
+npx -p wp-react wp-react-cli check
 ```
 
 #### Example Output
 
 ```bash
-$ npx wp-react-cli check
+$ npx -p wp-react wp-react-cli check
 🔍 Checking endpoints...
 
 ✅ REACT_APP_WP_REST_URL reachable (Status: 200)
@@ -157,11 +159,11 @@ You can create separate `.env` files for different environments:
 
 ```bash
 # Development environment
-npx wp-react-cli init
+npx -p wp-react wp-react-cli init
 # When prompted for target file, enter: .env.dev
 
 # Production environment
-npx wp-react-cli init
+npx -p wp-react wp-react-cli init
 # When prompted for target file, enter: .env.prod
 ```
 
@@ -169,7 +171,7 @@ npx wp-react-cli init
 
 ### "❌ .env file not found"
 
-Run `npx wp-react-cli init` first to create your configuration file.
+Run `npx -p wp-react wp-react-cli init` first to create your configuration file.
 
 ### "❌ Missing required keys in .env"
 

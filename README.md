@@ -145,15 +145,17 @@ Pass the URLs directly. Great for testing, but the CLI tool won't have a `.env` 
 
 The package includes a CLI (`wp-react-cli`) to help you configure and test your WordPress connection. It relies on your `.env` file.
 
+> Use `npx -p wp-react wp-react-cli …` (as shown), not `npx wp-react-cli`: outside a project that has wp-react installed, the short form downloads and runs an **unrelated** npm package that is also named `wp-react-cli`.
+
 ```bash
 # Bootstrap your .env file with an interactive prompt (remembers your previous answers!)
-npx wp-react-cli init
+npx -p wp-react wp-react-cli init
 
 # Test JWT or OAuth login from the terminal
-npx wp-react-cli login
+npx -p wp-react wp-react-cli login
 
 # Validate that your REST, GraphQL, and Auth URLs are reachable
-npx wp-react-cli check
+npx -p wp-react wp-react-cli check
 ```
 
 ---

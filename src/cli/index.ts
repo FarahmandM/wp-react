@@ -17,9 +17,9 @@ Flags:
     --dry-run                 Show .env preview only
 
 Examples:
-    npx wp-react-cli init --dry-run
-    npx wp-react-cli login
-    npx wp-react-cli check
+    npx -p wp-react wp-react-cli init --dry-run
+    npx -p wp-react wp-react-cli login
+    npx -p wp-react wp-react-cli check
 `;
 
 (async () => {

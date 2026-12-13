@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Docs and CLI help now use `npx -p wp-react wp-react-cli`. The short `npx wp-react-cli` runs an unrelated npm
+  package of that name when wp-react is not installed in the current project.
 - `WpCategory` had a `title` field; WordPress terms have `name`. It is now an alias of `WpTerm`.
 
 ## [2.0.0] - 2026-12-13
