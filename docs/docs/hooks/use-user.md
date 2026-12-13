@@ -1,6 +1,4 @@
 ---
-sidebar_position: 7
-slug: /hooks/use-user
 title: useUser
 description: 'useUser hook reference: fetch WordPress user information by ID with type safety.'
 ---

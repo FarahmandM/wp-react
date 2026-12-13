@@ -9,7 +9,7 @@ coverage/
 
 # Docs
 docs/build/
-docs/.docusaurus/
+docs/.vitepress/cache/
 
 # Environment & Secrets
 .env

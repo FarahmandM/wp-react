@@ -1,6 +1,4 @@
 ---
-sidebar_position: 5
-slug: /hooks/use-pages
 title: usePages
 description: 'usePages hook reference: fetch WordPress pages with filtering and pagination support.'
 ---

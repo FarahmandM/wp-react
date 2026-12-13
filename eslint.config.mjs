@@ -12,7 +12,7 @@ export default tseslint.config(
       'examples/**',
       '**/node_modules/**',
       '**/.rollup.cache*/**',
-      '**/.docusaurus/**',
+      '**/.vitepress/cache/**',
       '**/build/**',
       'docs/**',
       'eslint.config.mjs',

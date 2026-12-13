@@ -1,6 +1,4 @@
 ---
-sidebar_position: 3
-slug: /cli
 title: CLI Reference
 description: 'CLI reference for wp-react: initialize environment configuration, test authentication, and validate WordPress API endpoints.'
 ---

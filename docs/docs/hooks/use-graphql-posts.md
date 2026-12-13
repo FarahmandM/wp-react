@@ -1,6 +1,4 @@
 ---
-sidebar_position: 9
-slug: /hooks/use-graphql-posts
 title: useGraphQLPosts
 description: 'useGraphQLPosts hook reference: fetch WordPress posts using WPGraphQL with type-safe fragments and queries.'
 ---

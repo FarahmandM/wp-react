@@ -1,6 +1,4 @@
 ---
-sidebar_position: 4
-slug: /hooks/use-post
 title: usePost
 description: 'usePost hook reference: fetch a single WordPress post by ID with embedded data and type safety.'
 ---

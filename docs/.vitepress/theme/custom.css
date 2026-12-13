@@ -1,0 +1,36 @@
+/**
+ * wp-react brand palette.
+ * Light mode: WordPress blue (#21759B)
+ * Dark mode:  React cyan (#61DAFB)
+ */
+:root {
+  --vp-font-family-base: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --vp-font-family-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --vp-c-brand-1: #21759b;
+  --vp-c-brand-2: #1e698c;
+  --vp-c-brand-3: #17526d;
+  --vp-c-brand-soft: rgba(33, 117, 155, 0.14);
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(135deg, #17526d 0%, #21759b 55%, #2a9dc0 100%);
+  --vp-home-hero-image-background-image: linear-gradient(135deg, #21759b 30%, #61dafb 70%);
+  --vp-home-hero-image-filter: blur(56px);
+}
+
+.dark {
+  --vp-c-brand-1: #61dafb;
+  --vp-c-brand-2: #57c4e2;
+  --vp-c-brand-3: #4499b0;
+  --vp-c-brand-soft: rgba(97, 218, 251, 0.16);
+  --vp-home-hero-name-background: linear-gradient(135deg, #61dafb 0%, #2a9dc0 60%, #21759b 100%);
+}
+
+h1,
+h2,
+h3,
+.VPHero .name,
+.VPHero .text {
+  font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.04em;
+}

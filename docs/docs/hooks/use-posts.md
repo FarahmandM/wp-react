@@ -1,6 +1,4 @@
 ---
-sidebar_position: 3
-slug: /hooks/use-posts
 title: usePosts
 description: 'usePosts hook reference: fetch WordPress posts with pagination, embedded data, and full type safety using TanStack Query.'
 ---

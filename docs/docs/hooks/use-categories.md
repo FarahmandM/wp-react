@@ -1,6 +1,4 @@
 ---
-sidebar_position: 6
-slug: /hooks/use-categories
 title: useCategories
 description: 'useCategories hook reference: fetch WordPress post categories with filtering and pagination.'
 ---

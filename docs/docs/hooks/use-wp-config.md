@@ -1,6 +1,4 @@
 ---
-sidebar_position: 11
-slug: /hooks/use-wp-config
 title: useWpConfig
 description: 'useWpConfig hook reference: access WordPress REST and GraphQL URLs and other configuration values.'
 ---
