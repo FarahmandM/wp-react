@@ -207,16 +207,31 @@ export const isSameOrigin = (url: string, reference: string): boolean => {
   return a !== null && a === getOrigin(reference);
 };
 
+// Loops instead of /\/+$/: that regex backtracks quadratically on long runs of '/'.
+const trimTrailingSlashes = (value: string): string => {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47 /* / */) end--;
+  return value.slice(0, end);
+};
+
+const trimLeadingSlashes = (value: string): string => {
+  let start = 0;
+  while (start < value.length && value.charCodeAt(start) === 47 /* / */) start++;
+  return value.slice(start);
+};
+
 /** Joins a base URL and a path with exactly one slash between them. */
 export const joinUrl = (base: string, path: string): string =>
-  `${base.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
+  `${trimTrailingSlashes(base)}/${trimLeadingSlashes(path)}`;
 
 /**
  * The WordPress REST root (`https://site/wp-json`) for a configured REST URL.
  * Accepts both `.../wp-json` and the older `.../wp-json/wp/v2` form.
  */
-export const getRestRoot = (restUrl: string): string =>
-  restUrl.replace(/\/+$/, '').replace(/\/wp\/v2$/, '');
+export const getRestRoot = (restUrl: string): string => {
+  const trimmed = trimTrailingSlashes(restUrl);
+  return trimmed.endsWith('/wp/v2') ? trimmed.slice(0, -'/wp/v2'.length) : trimmed;
+};
 
 /** Resolves the refresh endpoint: explicit `refreshUrl`, else `<rest root>/jwt-auth/v1/token/refresh`. */
 export const resolveRefreshUrl = (config: { refreshUrl?: string; restUrl?: string }): string => {

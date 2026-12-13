@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { startOAuthFlow } from './oauth';
+import { toPlainText } from '@utils/formatters';
 import { ask, maskToken, validateHttpUrl, warnIfInsecure } from './shared';
 
 export async function testJwtLogin(authUrl: string): Promise<void> {
@@ -22,7 +23,7 @@ export async function testJwtLogin(authUrl: string): Promise<void> {
     const message = err.response?.data?.message;
     console.error(
       '❌ JWT Login failed:',
-      typeof message === 'string' ? message.replace(/<[^>]*>/g, '') : err.message
+      typeof message === 'string' ? toPlainText(message) : err.message
     );
     process.exitCode = 1;
   }

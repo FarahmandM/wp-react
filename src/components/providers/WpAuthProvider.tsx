@@ -20,6 +20,7 @@ import {
   setAuthToken,
   setRefreshToken,
 } from '@utils/auth';
+import { toPlainText } from '@utils/formatters';
 import { useRestClient, useWpConfig } from './WpConfigProvider';
 
 export interface LoginCredentials {
@@ -163,10 +164,10 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
         );
       } catch (err: any) {
         if (!mounted.current) return;
-        // Don't echo raw server HTML; WordPress error messages are plain text.
+        // Show WordPress error messages (which may contain markup) as plain text.
         const msg =
           typeof err?.response?.data?.message === 'string'
-            ? err.response.data.message.replace(/<[^>]*>/g, '')
+            ? toPlainText(err.response.data.message)
             : 'Login failed. Please check your credentials.';
         setError(msg);
         setUser(null);

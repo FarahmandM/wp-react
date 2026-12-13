@@ -153,3 +153,21 @@ describe('URL helpers', () => {
     expect(joinUrl('https://a.test/', '/b')).toBe('https://a.test/b');
   });
 });
+
+describe('slash trimming (no polynomial regex)', () => {
+  test('handles long runs of slashes in linear time', () => {
+    const evil = 'https://s.test' + '/'.repeat(100000) + 'x';
+    const started = Date.now();
+    expect(getRestRoot(evil)).toBe(evil);
+    expect(joinUrl(evil, '/'.repeat(100000) + 'y')).toBe(`${evil}/y`);
+    expect(getRestRoot('https://s.test/wp-json' + '/'.repeat(100000))).toBe(
+      'https://s.test/wp-json'
+    );
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
+  test('getRestRoot strips a trailing /wp/v2 followed by slashes', () => {
+    expect(getRestRoot('https://s.test/wp-json/wp/v2///')).toBe('https://s.test/wp-json');
+    expect(getRestRoot('/')).toBe('');
+  });
+});

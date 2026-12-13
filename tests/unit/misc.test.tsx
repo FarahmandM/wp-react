@@ -9,7 +9,7 @@ import { useGraphQLPosts } from '@hooks/useGraphQLPosts';
 import { initializeWpReact } from '@core/init';
 import { getConfig } from '@core/config';
 import { getCache, setCache } from '@core/cache';
-import { formatDate, truncate } from '@utils/formatters';
+import { formatDate, toPlainText, truncate } from '@utils/formatters';
 import { instrumentedFetchPosts } from '@utils/telemetry';
 import { getAuthToken, setAuthToken, configureTokenStorage, clearTokens } from '@utils/auth';
 import { WpApiError } from '@api/WpRestClient';
@@ -130,4 +130,15 @@ test('cache and formatters', () => {
   expect(truncate('ab', 3)).toBe('ab');
   expect(formatDate('not a date')).toBe('');
   expect(formatDate('2024-01-02T00:00:00Z', 'en-US')).toMatch(/2024/);
+});
+
+test.each([
+  ['<strong>Error:</strong> Wrong password.', 'Error: Wrong password.'],
+  ['<scr<script>ipt>alert(1)</script>', 'iptalert(1)'],
+  ['<script', 'script'],
+  ['a < b > c', 'a  c'],
+])('toPlainText(%p) never leaves angle brackets', (input, expected) => {
+  const out = toPlainText(input);
+  expect(out).not.toMatch(/[<>]/);
+  expect(out).toBe(expected);
 });
