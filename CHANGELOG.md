@@ -5,9 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-13
 
-> **Upgrade notes.** This release contains security fixes that change defaults. Consider releasing it as **2.0.0**.
+> **Upgrade notes.** This release contains security fixes that change defaults.
 >
 > - Tokens are now kept **in memory** by default instead of `localStorage`, so users are logged out on reload unless you
 >   configure `withCredentials: true` (HttpOnly refresh cookie, recommended) or `tokenStorage: 'session' | 'local'`.
