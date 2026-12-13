@@ -34,4 +34,10 @@ export interface WpConfig {
    * The origins of `restUrl`, `graphqlUrl`, `authUrl` and `refreshUrl` are always allowed.
    */
   trustedOrigins?: string[];
+  /**
+   * **Server-side only.** A WordPress Application Password (Users → Profile → Application
+   * Passwords), for build-time, SSR or scripts. Sent as HTTP Basic auth, over https only.
+   * Never pass it to `WpConfigProvider` or anything that runs in the browser.
+   */
+  applicationPassword?: { username: string; password: string };
 }

@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Fetch by slug: `usePostBySlug`, `usePageBySlug`, `useItemBySlug` (any post type). Resolve to `null` with
+  `isNotFound` instead of an error when nothing matches.
+- `useInfinitePosts` for "load more" and infinite scroll.
+- Custom post types, taxonomies and plugin endpoints: `useCollection`, `useCollectionItem`, `useTerms` (with
+  `namespace`, e.g. `wc/v3`). Namespaces and rest bases are validated.
+- Mutations: `useCreatePost`, `useUpdatePost` (optimistic update with rollback), `useDeletePost` (trash or `force`),
+  with cache invalidation. Comments: `useComments`, `useCreateComment`.
+- SEO: `getSeo`, `useSeo`, `<WpSeo>` and `toNextMetadata` (Yoast SEO `yoast_head_json`, or a fallback from the post),
+  `useRankMathSeo` / `fetchRankMathSeo` (Rank Math headless endpoint), `decodeEntities`, `serializeJsonLd`.
+- `wp-react/server`: a React-free entry with `WpRestClient`, `createServerClient`, prefetch helpers that share query keys
+  with the hooks (`prefetchPosts`, `prefetchPostBySlug`, `fetchPostBySlug`, `prefetchInfinitePosts`, …) and SEO
+  helpers, for Next.js server components, Remix loaders, Astro and scripts.
+- Query keys and query definitions are exported (`wpKeys`, `postsQuery`, …) for invalidation and custom prefetching.
+- Server-side authentication with WordPress Application Passwords (`applicationPassword`), https only, refused in the
+  browser and by `WpConfigProvider`.
+- Types: `WpTerm`, `WpComment`, `WpCreateCommentInput`, `WpSeoData`, `YoastHeadJson`; `WpPost` now includes `date`,
+  `status`, `author`, `categories`, `tags`, `yoast_head_json`, `acf` and more.
+
+### Security
+
+- On the server, `WpRestClient` and `WpGraphQLClient` no longer attach or refresh tokens from token storage, which a
+  server shares across all requests. Opt in with `useStoredToken: true`.
+
+### Fixed
+
+- `WpCategory` had a `title` field; WordPress terms have `name`. It is now an alias of `WpTerm`.
+
 ## [2.0.0] - 2026-12-13
 
 > **Upgrade notes.** This release contains security fixes that change defaults.

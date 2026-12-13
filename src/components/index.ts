@@ -3,3 +3,4 @@ export * from './WpMenu';
 export * from './WpImage';
 export * from './ErrorBoundary';
 export * from './providers';
+export * from './WpSeo';

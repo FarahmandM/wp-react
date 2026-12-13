@@ -224,6 +224,145 @@ const Gallery = () => {
 };
 ```
 
+### 🔗 Routes by slug, "load more", custom post types
+
+```tsx
+import { usePostBySlug, useInfinitePosts, useCollection, useTerms } from 'wp-react';
+
+function BlogPost({ slug }: { slug: string }) {
+  const { data: post, isNotFound, isLoading } = usePostBySlug(slug);
+  if (isLoading) return <p>Loading…</p>;
+  if (isNotFound) return <NotFound />;
+  return <WpPost post={post!} />;
+}
+
+function Blog() {
+  const { posts, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfinitePosts({
+    per_page: 10,
+  });
+  return (
+    <>
+      {posts.map((p) => (
+        <WpPost key={p.id} post={p} />
+      ))}
+      {hasNextPage && (
+        <button onClick={fetchNextPage} disabled={isFetchingNextPage}>
+          Load more
+        </button>
+      )}
+    </>
+  );
+}
+
+// Custom post types and taxonomies (registered with show_in_rest), or plugin endpoints:
+const { items: books } = useCollection<Book>('book', { per_page: 20 });
+const { items: genres } = useTerms('genre');
+const { items: products } = useCollection<Product>('products', {}, { namespace: 'wc/store/v1' });
+```
+
+### ✍️ Writing data and comments
+
+The mutation hooks need a logged-in user with the right capabilities. Cached lists and posts are refreshed for you.
+
+```tsx
+import {
+  useCreatePost,
+  useUpdatePost,
+  useDeletePost,
+  useComments,
+  useCreateComment,
+} from 'wp-react';
+
+const createPost = useCreatePost(); // or useCreatePost({ postType: 'book' })
+createPost.mutate({ title: 'Hello', content: '<p>Hi</p>', status: 'draft' });
+
+const updatePost = useUpdatePost();
+updatePost.mutate({ id: 42, title: 'New title' }); // shown at once, rolled back if it fails
+
+const deletePost = useDeletePost();
+deletePost.mutate({ id: 42 }); // trash; { id: 42, force: true } deletes permanently
+
+const { comments } = useComments(postId, { order: 'asc' });
+const addComment = useCreateComment();
+const comment = await addComment.mutateAsync({ post: postId, content: 'Great post!' });
+if (comment.status === 'hold') showToast('Your comment is awaiting moderation.');
+```
+
+### ⚡ Server-side rendering (Next.js, Remix, Astro)
+
+`wp-react/server` contains the parts that work without React (REST client, prefetch helpers, SEO), so it can be
+imported in Next.js server components, `generateMetadata()`, loaders and scripts. The prefetch helpers use the same
+query keys as the hooks, so after hydration the hooks render the prefetched data without a second request.
+
+```tsx
+// app/blog/[slug]/page.tsx (Next.js App Router)
+import { QueryClient, dehydrate } from '@tanstack/react-query';
+import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
+import { fetchPostBySlug, getSeo, toNextMetadata } from 'wp-react/server';
+import { ReactQueryProvider } from 'wp-react';
+import { BlogPost } from './BlogPost'; // a client component that calls usePostBySlug(slug)
+
+const wp = { restUrl: process.env.WP_REST_URL! };
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const post = await fetchPostBySlug(new QueryClient(), wp, (await params).slug);
+  return toNextMetadata(getSeo(post)) as Metadata;
+}
+
+export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const queryClient = new QueryClient();
+  const post = await fetchPostBySlug(queryClient, wp, slug);
+  if (!post) notFound();
+  return (
+    <ReactQueryProvider dehydratedState={dehydrate(queryClient)}>
+      <BlogPost slug={slug} />
+    </ReactQueryProvider>
+  );
+}
+```
+
+Helpers: `prefetchPosts`, `prefetchPost`, `prefetchPages`, `prefetchCategories`, `prefetchInfinitePosts`,
+`prefetchCollection`, `prefetchPostBySlug`, `prefetchPageBySlug`, `fetchPostBySlug`, `fetchPageBySlug`,
+`fetchItemBySlug`, `fetchRankMathSeo`, plus `createServerClient(config)` and the query keys `wpKeys` (also useful for
+`queryClient.invalidateQueries({ queryKey: wpKeys.posts() })`). Each helper takes a config or a `WpRestClient`.
+
+**Drafts and private content on the server.** Use a WordPress
+[Application Password](https://make.wordpress.org/core/2020/11/05/application-passwords-integration-guide/)
+(Users → Profile → Application Passwords) on the server only:
+
+```ts
+const wp = {
+  restUrl: process.env.WP_REST_URL!,
+  applicationPassword: { username: process.env.WP_USER!, password: process.env.WP_APP_PASSWORD! },
+};
+```
+
+It is sent as HTTP Basic auth over https only (http is allowed for `localhost`). wp-react refuses to use it in the browser,
+and `WpConfigProvider` throws if it is given one. Keep it out of `NEXT_PUBLIC_*` / `VITE_*` variables. Content fetched
+with it is private: do not cache it in a shared or static page.
+
+### 🔎 SEO (Yoast SEO, Rank Math)
+
+```tsx
+import { WpSeo, useSeo, useRankMathSeo } from 'wp-react';
+
+<WpSeo post={post} />; // Yoast SEO (yoast_head_json), or title/excerpt/featured image
+const seo = useSeo(post); // the same data as an object
+const { data } = useRankMathSeo(post.link); // Rank Math: enable "Headless CMS Support" in its settings
+<WpSeo seo={data} />;
+```
+
+`<WpSeo>` renders `<title>`, `<meta>`, the canonical link and JSON-LD. React 19 moves them into `<head>`; with React 18
+render it inside a head manager such as `react-helmet-async`. In the Next.js App Router use `toNextMetadata()` (see
+above). Only text and checked URLs are taken from the SEO data (no raw HTML), and JSON-LD is escaped so it cannot close
+its `<script>` tag.
+
 ---
 
 ## 🔌 API Reference
@@ -238,17 +377,31 @@ const Gallery = () => {
 
 ### Hooks
 
-| Hook              | Arguments         | Returns                                                                    | Description                                                                                    |
-| ----------------- | ----------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `usePosts`        | `params?: object` | `{ posts, totalPages, totalItems, isLoading, error, refetch }`             | Fetches posts with pagination headers.                                                         |
-| `usePost`         | `id: number`      | `UseQueryResult<WpPost>`                                                   | Fetches a single post by ID.                                                                   |
-| `usePages`        | `params?: object` | `UseQueryResult<WpPost[]>`                                                 | Fetches WordPress pages.                                                                       |
-| `useCategories`   | `params?: object` | `{ categories, isLoading, error, refetch }`                                | Fetches categories.                                                                            |
-| `useUser`         | `id: number`      | `{ user, isLoading, error, refetch }`                                      | Fetches a user by ID.                                                                          |
-| `useMedia`        | `params?: object` | `UseQueryResult<WpMedia[]>`                                                | Fetches media library items.                                                                   |
-| `useAuth`         | -                 | `{ user, login, logout, refreshToken, error, isLoading, isAuthenticated }` | Authentication state and actions. Restores the session on load.                                |
-| `useGraphQLPosts` | -                 | `UseQueryResult<WpGraphQLPost[]>`                                          | Fetches posts via WPGraphQL.                                                                   |
-| `useApiClient`    | -                 | `WpRestClient`                                                             | The shared authenticated REST client (`get`, `getWithMeta`, `post`, `put`, `patch`, `delete`). |
+| Hook                | Arguments                                     | Returns                                                                    | Description                                                                                    |
+| ------------------- | --------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `usePosts`          | `params?: object`                             | `{ posts, totalPages, totalItems, isLoading, error, refetch }`             | Fetches posts with pagination headers.                                                         |
+| `usePost`           | `id: number`                                  | `UseQueryResult<WpPost>`                                                   | Fetches a single post by ID.                                                                   |
+| `usePages`          | `params?: object`                             | `UseQueryResult<WpPost[]>`                                                 | Fetches WordPress pages.                                                                       |
+| `useCategories`     | `params?: object`                             | `{ categories, isLoading, error, refetch }`                                | Fetches categories.                                                                            |
+| `useUser`           | `id: number`                                  | `{ user, isLoading, error, refetch }`                                      | Fetches a user by ID.                                                                          |
+| `useMedia`          | `params?: object`                             | `UseQueryResult<WpMedia[]>`                                                | Fetches media library items.                                                                   |
+| `useAuth`           | -                                             | `{ user, login, logout, refreshToken, error, isLoading, isAuthenticated }` | Authentication state and actions. Restores the session on load.                                |
+| `useGraphQLPosts`   | -                                             | `UseQueryResult<WpGraphQLPost[]>`                                          | Fetches posts via WPGraphQL.                                                                   |
+| `useApiClient`      | -                                             | `WpRestClient`                                                             | The shared authenticated REST client (`get`, `getWithMeta`, `post`, `put`, `patch`, `delete`). |
+| `usePostBySlug`     | `slug`, `{ params?, ...queryOptions }`        | `{ data, isNotFound, isLoading, error, refetch }`                          | Fetches a post by slug (e.g. from `/blog/:slug`). `data` is `null` when nothing matches.       |
+| `usePageBySlug`     | `slug`, `{ params?, ...queryOptions }`        | `{ data, isNotFound, isLoading, error, refetch }`                          | Same, for pages.                                                                               |
+| `useItemBySlug`     | `restBase`, `slug`, `{ namespace?, params? }` | `{ data, isNotFound, isLoading, error, refetch }`                          | Same, for any post type.                                                                       |
+| `useInfinitePosts`  | `params?: object`                             | `{ posts, fetchNextPage, hasNextPage, isFetchingNextPage, totalItems, … }` | "Load more" / infinite scroll over posts.                                                      |
+| `useCollection`     | `restBase`, `params?`, `{ namespace? }`       | `{ items, totalItems, totalPages, isLoading, error, refetch }`             | Lists any custom post type or plugin endpoint, e.g. `useCollection<Book>('book')`.             |
+| `useCollectionItem` | `restBase`, `id`, `{ namespace?, params? }`   | `UseQueryResult<T>`                                                        | One item of a custom post type.                                                                |
+| `useTerms`          | `taxonomy`, `params?`, `{ namespace? }`       | `{ items, totalItems, totalPages, isLoading, error, refetch }`             | Terms of any taxonomy (`tags`, `genre`, …).                                                    |
+| `useComments`       | `postId`, `params?`                           | `{ comments, totalItems, totalPages, isLoading, error, refetch }`          | Approved comments of a post.                                                                   |
+| `useCreateComment`  | -                                             | `UseMutationResult<WpComment>`                                             | Posts a comment. Check `status`: `hold` means it waits for moderation.                         |
+| `useCreatePost`     | `{ postType? }`                               | `UseMutationResult<WpPost>`                                                | Creates a post (authenticated). Refreshes post lists.                                          |
+| `useUpdatePost`     | `{ postType? }`                               | `UseMutationResult<WpPost>`                                                | Updates a post; the cached post changes at once and rolls back on error.                       |
+| `useDeletePost`     | `{ postType? }`                               | `UseMutationResult`                                                        | Trashes a post, or deletes it with `{ id, force: true }`.                                      |
+| `useSeo`            | `post`                                        | `WpSeoData \| undefined`                                                   | SEO metadata from Yoast SEO, or from the post itself.                                          |
+| `useRankMathSeo`    | `url: string`                                 | `UseQueryResult<WpSeoData>`                                                | SEO metadata from Rank Math's headless endpoint.                                               |
 
 ### Components
 
@@ -258,6 +411,7 @@ const Gallery = () => {
 | `WpMenu`        | `location: string`, `className?`              | Fetches and renders a WordPress menu by its theme location. |
 | `WpImage`       | `image: WpMedia`, `className?`, `sizes?`      | Renders an image with sanitized caption support.            |
 | `ErrorBoundary` | `fallback: ReactNode`                         | Catches rendering errors in child components.               |
+| `WpSeo`         | `post?` or `seo?`, `jsonLd?`                  | Renders `<title>`, meta tags, canonical link and JSON-LD.   |
 
 ---
 
@@ -326,6 +480,9 @@ By default tokens are kept **in memory only** (`tokenStorage: 'memory'`). An inj
 - `sanitizeHtml`, `<WpPost>` and `<WpImage>` strip scripts, event handlers and `javascript:` URLs. `<iframe>` is only kept for allowlisted https hosts (YouTube and Vimeo by default) and is always sandboxed. Configure it with `configureSanitizer({ allowedIframeHosts: [...] })`.
 - `<WpMenu>` and `<WpImage>` drop `javascript:`, `data:` and similar URLs (`safeUrl()` is exported too).
 - With server-side rendering there is no DOM, so `sanitizeHtml` **escapes** the HTML instead of rendering it. To render sanitized HTML on the server, pass a DOM: `configureSanitizer({ window: new JSDOM('').window })`.
+
+- On the server, tokens from token storage are **never** used (the storage would be shared by every visitor's request). Server code is anonymous unless you pass an `applicationPassword` (server-only, see [Server-side rendering](#-server-side-rendering-nextjs-remix-astro)). To use a token on the server on purpose, pass `useStoredToken: true` to `WpRestClient` / `WpGraphQLClient`.
+- REST namespaces and rest bases given to `useCollection`, `useTerms`, `useItemBySlug` and the mutation hooks are validated, so a value from a URL cannot point a request at another endpoint.
 
 ### WordPress requirements
 

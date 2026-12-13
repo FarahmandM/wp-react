@@ -239,3 +239,53 @@ export const resolveRefreshUrl = (config: { refreshUrl?: string; restUrl?: strin
   if (config.restUrl) return joinUrl(getRestRoot(config.restUrl), '/jwt-auth/v1/token/refresh');
   return '';
 };
+
+/* -------------------------------------------------------------------------- */
+/* Application Passwords (server-side only)                                   */
+/* -------------------------------------------------------------------------- */
+
+export interface ApplicationPassword {
+  username: string;
+  password: string;
+}
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+const toBase64 = (value: string): string => {
+  const bytes = new TextEncoder().encode(value);
+  let binary = '';
+  bytes.forEach((b) => (binary += String.fromCharCode(b)));
+  return btoa(binary);
+};
+
+/**
+ * Builds the `Authorization: Basic …` header for a WordPress Application Password.
+ *
+ * Refuses to run in a browser (the password would be shipped to every visitor) and refuses
+ * plain http except for localhost (the password would travel unencrypted).
+ */
+export const applicationPasswordHeader = (
+  credentials: ApplicationPassword,
+  targetUrl: string
+): string => {
+  if (isBrowser) {
+    throw new Error(
+      'wp-react: applicationPassword must only be used on the server (SSR, build scripts). ' +
+        'In the browser it would be visible to every visitor.'
+    );
+  }
+  if (!credentials?.username || !credentials?.password) {
+    throw new Error('wp-react: applicationPassword needs both username and password.');
+  }
+  let url: URL;
+  try {
+    url = new URL(targetUrl);
+  } catch {
+    throw new Error('wp-react: applicationPassword needs an absolute restUrl/graphqlUrl.');
+  }
+  if (url.protocol !== 'https:' && !LOCAL_HOSTS.has(url.hostname)) {
+    throw new Error('wp-react: applicationPassword is only sent over https (or to localhost).');
+  }
+  // WordPress shows application passwords with spaces; it accepts them either way.
+  return `Basic ${toBase64(`${credentials.username}:${credentials.password.replace(/ /g, '')}`)}`;
+};

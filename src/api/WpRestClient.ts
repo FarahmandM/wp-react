@@ -5,7 +5,10 @@ import axios, {
   InternalAxiosRequestConfig,
 } from 'axios';
 import type { WpConfig } from '@models/config';
+import { isBrowser } from '@utils/env';
 import {
+  applicationPasswordHeader,
+  type ApplicationPassword,
   getAuthToken,
   getOrigin,
   getRestRoot,
@@ -31,6 +34,13 @@ export interface WpRestConfig {
   defaultParams?: Record<string, any>;
   /** Log method and URL of each request. */
   debug?: boolean;
+  /**
+   * Attach the token from token storage. Default: only in the browser. On a server the
+   * storage is shared by every request, so stored tokens are never used there.
+   */
+  useStoredToken?: boolean;
+  /** **Server-side only.** WordPress Application Password, sent as HTTP Basic auth. */
+  applicationPassword?: ApplicationPassword;
 }
 
 /** Per-request options understood by `WpRestClient`. */
@@ -114,10 +124,14 @@ export class WpRestClient {
   public readonly client: AxiosInstance;
   private readonly options: WpRestConfig;
   private readonly trustedOrigins: Set<string>;
+  private readonly basicAuth?: string;
 
   constructor(config: Partial<WpRestConfig> = {}) {
     const baseURL = config.baseURL ? getRestRoot(config.baseURL) : '';
-    this.options = { autoRefreshToken: true, ...config, baseURL };
+    this.options = { autoRefreshToken: true, useStoredToken: isBrowser, ...config, baseURL };
+    if (config.applicationPassword) {
+      this.basicAuth = applicationPasswordHeader(config.applicationPassword, baseURL);
+    }
 
     this.trustedOrigins = new Set(
       [baseURL || '/', ...(config.trustedOrigins ?? [])]
@@ -154,6 +168,7 @@ export class WpRestClient {
       ],
       defaultParams: config.defaultParams,
       debug: config.debug,
+      applicationPassword: config.applicationPassword,
     });
   }
 
@@ -177,8 +192,10 @@ export class WpRestClient {
         config.headers.delete('Authorization');
         config.withCredentials = false;
       } else if (!config.skipAuth && !config.headers.has('Authorization')) {
-        const token = getAuthToken();
-        if (token) {
+        const token = !this.basicAuth && this.options.useStoredToken ? getAuthToken() : null;
+        if (this.basicAuth) {
+          config.headers.set('Authorization', this.basicAuth);
+        } else if (token) {
           config.headers.set('Authorization', `Bearer ${token}`);
           config._authAttached = true;
         }
@@ -197,6 +214,8 @@ export class WpRestClient {
 
         const canRetry =
           this.options.autoRefreshToken &&
+          !this.basicAuth &&
+          this.options.useStoredToken &&
           error.response?.status === 401 &&
           original &&
           !original._retry &&
