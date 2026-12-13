@@ -2,6 +2,8 @@ export * from './config';
 export * from './post';
 export * from './user';
 export * from './category';
+export * from './comment';
+export * from './seo';
 export * from './hooks';
 export * from './api';
 export * from './components/WpPost';

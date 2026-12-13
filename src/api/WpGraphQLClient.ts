@@ -1,7 +1,15 @@
 import { useMemo } from 'react';
 import { ClientError, GraphQLClient, RequestDocument, Variables } from 'graphql-request';
 import type { WpConfig } from '@models/config';
-import { getAuthToken, getOrigin, refreshAuthToken, resolveRefreshUrl } from '@utils/auth';
+import {
+  applicationPasswordHeader,
+  type ApplicationPassword,
+  getAuthToken,
+  getOrigin,
+  refreshAuthToken,
+  resolveRefreshUrl,
+} from '@utils/auth';
+import { isBrowser } from '@utils/env';
 import { getConfig } from '@core/config';
 import { useWpConfig } from '@components/providers/WpConfigProvider';
 
@@ -19,6 +27,10 @@ export interface WpGraphQLConfig {
   timeout?: number;
   /** Custom `fetch` implementation (SSR polyfills, instrumentation, tests). */
   fetch?: typeof fetch;
+  /** Attach the token from token storage. Default: only in the browser (see WpRestClient). */
+  useStoredToken?: boolean;
+  /** **Server-side only.** WordPress Application Password, sent as HTTP Basic auth. */
+  applicationPassword?: ApplicationPassword;
 }
 
 interface GraphQLClientResponse<T> {
@@ -40,6 +52,7 @@ const timeoutSignal = (ms: number): AbortSignal | undefined =>
 export class WpGraphQLClient {
   private readonly client: GraphQLClient;
   private readonly config: WpGraphQLConfig;
+  private readonly basicAuth?: string;
 
   constructor(config: Partial<WpGraphQLConfig> = {}) {
     // Ignore explicit `undefined`s so they don't override defaults.
@@ -48,11 +61,18 @@ export class WpGraphQLClient {
     ) as Partial<WpGraphQLConfig>;
     this.config = {
       autoRefreshToken: true,
+      useStoredToken: isBrowser,
       timeout: 10000,
       ...defined,
       endpoint: config.endpoint ?? getConfig().graphqlUrl ?? '',
       headers: { 'Content-Type': 'application/json', ...(config.headers || {}) },
     };
+    if (this.config.applicationPassword) {
+      this.basicAuth = applicationPasswordHeader(
+        this.config.applicationPassword,
+        this.config.endpoint
+      );
+    }
     this.client = new GraphQLClient(this.config.endpoint, {
       headers: this.config.headers,
       credentials: this.config.withCredentials ? 'include' : 'same-origin',
@@ -68,6 +88,7 @@ export class WpGraphQLClient {
       refreshUrl: resolveRefreshUrl(config),
       withCredentials: config.withCredentials,
       timeout: config.timeout,
+      applicationPassword: config.applicationPassword,
     });
   }
 
@@ -77,8 +98,10 @@ export class WpGraphQLClient {
     }
   }
 
-  private authHeaders(token = getAuthToken()): Record<string, string> {
-    return token ? { Authorization: `Bearer ${token}` } : {};
+  private authHeaders(token?: string | null): Record<string, string> {
+    if (this.basicAuth) return { Authorization: this.basicAuth };
+    const value = token ?? (this.config.useStoredToken ? getAuthToken() : null);
+    return value ? { Authorization: `Bearer ${value}` } : {};
   }
 
   private async withRefresh<T>(send: (headers: Record<string, string>) => Promise<T>): Promise<T> {
@@ -86,7 +109,13 @@ export class WpGraphQLClient {
     try {
       return await send(this.authHeaders());
     } catch (error) {
-      if (!this.config.autoRefreshToken || statusOf(error) !== 401 || !this.config.refreshUrl) {
+      if (
+        this.basicAuth ||
+        !this.config.useStoredToken ||
+        !this.config.autoRefreshToken ||
+        statusOf(error) !== 401 ||
+        !this.config.refreshUrl
+      ) {
         throw error;
       }
       let token: string | null = null;

@@ -23,7 +23,8 @@
       "@hooks/*": ["./src/hooks/*"],
       "@utils/*": ["./src/utils/*"],
       "@models/*": ["./src/types/*"],
-      "@core/*": ["./src/core/*"]
+      "@core/*": ["./src/core/*"],
+      "@queries": ["./src/queries/index.ts"]
     }
   },
   "include": ["src/**/*"],

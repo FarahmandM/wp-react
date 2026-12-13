@@ -19,6 +19,7 @@ const pkg = JSON.parse(readFileSync(path.resolve(__dirname, 'package.json'), 'ut
 };
 
 const ALIAS_PREFIXES = ['@utils/', '@api/', '@components/', '@hooks/', '@models/', '@core/'];
+const ALIASES = ['@queries'];
 
 /**
  * Everything that is not our own source (relative paths, path aliases) is external:
@@ -27,7 +28,7 @@ const ALIAS_PREFIXES = ['@utils/', '@api/', '@components/', '@hooks/', '@models/
  */
 const external = (id: string, importer: string | undefined): boolean => {
   if (!importer) return false;
-  if (ALIAS_PREFIXES.some((prefix) => id.startsWith(prefix))) return false;
+  if (ALIASES.includes(id) || ALIAS_PREFIXES.some((prefix) => id.startsWith(prefix))) return false;
   return !id.startsWith('.') && !path.isAbsolute(id) && !id.startsWith('\0');
 };
 
@@ -40,6 +41,13 @@ const injectVersion = (): Plugin => ({
   },
 });
 
+/**
+ * The main entry holds hooks, providers and components, so it is a client module for React
+ * Server Components. `server` stays a plain module that server code can call into.
+ */
+const useClientBanner = (chunk: { isEntry: boolean; name: string }) =>
+  chunk.isEntry && chunk.name === 'index' ? "'use client';" : '';
+
 const sharedPlugins = [
   alias({
     entries: [
@@ -49,6 +57,7 @@ const sharedPlugins = [
       { find: /^@hooks\/(.*)$/, replacement: path.resolve(__dirname, 'src/hooks/$1') },
       { find: /^@models\/(.*)$/, replacement: path.resolve(__dirname, 'src/types/$1') },
       { find: /^@core\/(.*)$/, replacement: path.resolve(__dirname, 'src/core/$1') },
+      { find: /^@queries$/, replacement: path.resolve(__dirname, 'src/queries/index.ts') },
     ],
   }),
   nodeResolve({
@@ -65,18 +74,23 @@ const sharedPlugins = [
 
 const config: RollupOptions[] = [
   {
-    input: 'src/index.ts',
+    // `server` is a React-free entry (wp-react/server); code both use goes into shared chunks.
+    input: { index: 'src/index.ts', server: 'src/server.ts' },
     output: [
       {
         dir: 'dist',
-        entryFileNames: 'index.cjs',
+        entryFileNames: '[name].cjs',
+        chunkFileNames: 'chunks/[name]-[hash].cjs',
+        banner: useClientBanner,
         format: 'cjs',
         sourcemap: true,
         exports: 'named',
       },
       {
         dir: 'dist',
-        entryFileNames: 'index.js',
+        entryFileNames: '[name].js',
+        chunkFileNames: 'chunks/[name]-[hash].js',
+        banner: useClientBanner,
         format: 'es',
         sourcemap: true,
       },
@@ -112,10 +126,22 @@ const config: RollupOptions[] = [
   {
     // One bundled declaration file per format, so types resolve under every
     // moduleResolution (bundler, node16/nodenext ESM and CJS).
-    input: 'src/index.ts',
+    // Shared declarations go into a common chunk, so a WpRestClient from either entry
+    // is the same type.
+    input: { index: 'src/index.ts', server: 'src/server.ts' },
     output: [
-      { file: 'dist/index.d.ts', format: 'es' },
-      { file: 'dist/index.d.cts', format: 'es' },
+      {
+        dir: 'dist',
+        entryFileNames: '[name].d.ts',
+        chunkFileNames: 'chunks/[name]-[hash].d.ts',
+        format: 'es',
+      },
+      {
+        dir: 'dist',
+        entryFileNames: '[name].d.cts',
+        chunkFileNames: 'chunks/[name]-[hash].d.cts',
+        format: 'es',
+      },
     ],
     plugins: [dts({ tsconfig: './tsconfig.build.json' })],
     external,

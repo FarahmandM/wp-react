@@ -32,6 +32,12 @@ export const WpConfigProvider: React.FC<ConfigProviderProps> = ({
   children,
   loadEnvDefaults = true,
 }) => {
+  if ((config as WpConfig).applicationPassword) {
+    throw new Error(
+      'wp-react: never pass applicationPassword to WpConfigProvider. It would be sent to the ' +
+        'browser. Use it only in server code (e.g. createServerClient or prefetch helpers).'
+    );
+  }
   const parentConfig = useContext(ConfigContext);
   const key = configKey(config);
 

@@ -3,3 +3,4 @@ export * from './auth';
 export * from './formatters';
 export * from './sanitize';
 export * from './telemetry';
+export * from './seo';

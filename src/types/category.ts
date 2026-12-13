@@ -1,17 +1,15 @@
-import { WpUser } from './user';
-
-interface WpCategoryBase {
+/** A taxonomy term (category, tag or custom taxonomy) from `/wp/v2/<taxonomy>`. */
+export interface WpTerm {
   id: number;
-  date_gmt: string;
-  modified_gmt: string;
-}
-
-interface WpCategory extends WpCategoryBase {
-  title: { rendered: string };
+  name: string;
   slug: string;
-  _embedded?: {
-    author?: WpUser[];
-  };
+  taxonomy: string;
+  description?: string;
+  count?: number;
+  parent?: number;
+  link?: string;
+  [key: string]: unknown;
 }
 
-export type { WpCategory };
+/** A category term. */
+export type WpCategory = WpTerm;
