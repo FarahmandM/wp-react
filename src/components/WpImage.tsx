@@ -1,5 +1,5 @@
-import React from 'react';
-import { sanitizeHtml } from '@utils/sanitize';
+import React, { useMemo } from 'react';
+import { safeUrl, sanitizeHtml } from '@utils/sanitize';
 
 interface WpImageProps {
   image: {
@@ -13,16 +13,16 @@ interface WpImageProps {
 }
 
 export const WpImage: React.FC<WpImageProps> = ({ image, className, sizes }) => {
+  const src = safeUrl(image.source_url);
+  const caption = useMemo(
+    () => (image.caption?.rendered ? sanitizeHtml(image.caption.rendered) : ''),
+    [image.caption?.rendered]
+  );
+
   return (
     <figure className={className}>
-      <img src={image.source_url} alt={image.alt_text || ''} sizes={sizes} />
-      {image.caption?.rendered && (
-        <figcaption
-          dangerouslySetInnerHTML={{
-            __html: sanitizeHtml(image.caption.rendered),
-          }}
-        />
-      )}
+      {src && <img src={src} alt={image.alt_text || ''} sizes={sizes} loading="lazy" />}
+      {caption && <figcaption dangerouslySetInnerHTML={{ __html: caption }} />}
     </figure>
   );
 };

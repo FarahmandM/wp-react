@@ -1,13 +1,14 @@
-import { useQuery, UseQueryOptions } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, UseQueryOptions } from '@tanstack/react-query';
 import { WpPost } from '@models/post';
-import { WpRestClient } from '@api/WpRestClient';
-import { useWpConfig } from '@components/providers/WpConfigProvider';
-import { keepPreviousData } from '@tanstack/react-query';
+import { useRestClient, useWpConfig } from '@components/providers/WpConfigProvider';
 
-interface UsePostsResult {
+interface PostsPage {
   posts: WpPost[];
   totalPages?: number;
   totalItems?: number;
+}
+
+interface UsePostsResult extends PostsPage {
   isLoading: boolean;
   error: Error | null;
   refetch: () => void;
@@ -15,27 +16,25 @@ interface UsePostsResult {
 
 export const usePosts = (
   params?: Record<string, any>,
-  opts?: UseQueryOptions<{ posts: WpPost[]; totalPages: number; totalItems: number }, Error>
+  opts?: Partial<UseQueryOptions<PostsPage, Error>>
 ): UsePostsResult => {
   const { restUrl } = useWpConfig();
+  const client = useRestClient();
 
-  const query = useQuery<{ posts: WpPost[]; totalPages: number; totalItems: number }, Error>({
+  const query = useQuery<PostsPage, Error>({
     queryKey: ['wp-posts', params],
     queryFn: async () => {
-      const client = new WpRestClient({ baseURL: restUrl });
-
-      const response = await client.client.get('/wp/v2/posts', {
-        params: { ...params, _embed: true },
+      const response = await client.getWithMeta<WpPost[]>('/wp/v2/posts', {
+        ...params,
+        _embed: true,
       });
-
       return {
-        posts: response.data as WpPost[],
-        totalPages: Number(response.headers?.['x-wp-totalpages']),
-        totalItems: Number(response.headers?.['x-wp-total']),
+        posts: response.data,
+        totalPages: response.totalPages,
+        totalItems: response.total,
       };
     },
     enabled: !!restUrl,
-    //keepPreviousData: true,
     placeholderData: keepPreviousData,
     ...opts,
   });

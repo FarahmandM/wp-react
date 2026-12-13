@@ -1,43 +1,226 @@
-import { isBrowser } from '@utils/env';
 import axios from 'axios';
+import { isBrowser } from '@utils/env';
 
 const TOKEN_KEY = 'wp_jwt';
 const REFRESH_TOKEN_KEY = 'wp_refresh_token';
 
-export const getAuthToken = (): string | null =>
-  isBrowser ? localStorage.getItem(TOKEN_KEY) : null;
+/**
+ * Where tokens are kept.
+ *
+ * - `memory` (default): tokens live only in this JavaScript context. They cannot be read
+ *   back from storage by an injected script and disappear on reload. Use it together with
+ *   an HttpOnly refresh cookie (`withCredentials: true`) to keep sessions across reloads.
+ * - `session`: `sessionStorage`. Survives reloads in the same tab; readable by any script
+ *   running on the page.
+ * - `local`: `localStorage`. Survives browser restarts; readable by any script running on
+ *   the page. Only use it if you accept that an XSS bug means a stolen session.
+ */
+export type TokenStorageType = 'memory' | 'session' | 'local';
 
-export const setAuthToken = (token: string): void => {
-  if (isBrowser) localStorage.setItem(TOKEN_KEY, token);
+export interface TokenStorage {
+  get(key: string): string | null;
+  set(key: string, value: string): void;
+  remove(key: string): void;
+}
+
+export const createMemoryTokenStorage = (): TokenStorage => {
+  const values = new Map<string, string>();
+  return {
+    get: (key) => values.get(key) ?? null,
+    set: (key, value) => void values.set(key, value),
+    remove: (key) => void values.delete(key),
+  };
 };
 
-export const getRefreshToken = (): string | null =>
-  isBrowser ? localStorage.getItem(REFRESH_TOKEN_KEY) : null;
+const createWebTokenStorage = (kind: 'session' | 'local'): TokenStorage => {
+  const store = (): Storage | null => {
+    if (!isBrowser) return null;
+    try {
+      return kind === 'local' ? window.localStorage : window.sessionStorage;
+    } catch {
+      // Storage can throw (e.g. disabled cookies, sandboxed iframes).
+      return null;
+    }
+  };
+  return {
+    get: (key) => store()?.getItem(key) ?? null,
+    set: (key, value) => store()?.setItem(key, value),
+    remove: (key) => store()?.removeItem(key),
+  };
+};
+
+let storage: TokenStorage = createMemoryTokenStorage();
+let storageType: TokenStorageType | TokenStorage = 'memory';
+
+/**
+ * Choose where tokens are kept. Call once, before rendering, or pass `tokenStorage`
+ * in the provider config. A custom `TokenStorage` object is also accepted.
+ */
+export const configureTokenStorage = (type: TokenStorageType | TokenStorage): void => {
+  if (type === storageType) return;
+  storageType = type;
+  const next =
+    typeof type === 'object'
+      ? type
+      : type === 'memory'
+        ? createMemoryTokenStorage()
+        : createWebTokenStorage(type);
+
+  // Move existing tokens so switching storage does not log the user out.
+  const token = storage.get(TOKEN_KEY);
+  const refresh = storage.get(REFRESH_TOKEN_KEY);
+  storage.remove(TOKEN_KEY);
+  storage.remove(REFRESH_TOKEN_KEY);
+  storage = next;
+  if (token) storage.set(TOKEN_KEY, token);
+  if (refresh) storage.set(REFRESH_TOKEN_KEY, refresh);
+};
+
+type TokenListener = (token: string | null) => void;
+const listeners = new Set<TokenListener>();
+
+/** Subscribe to access-token changes (login, refresh, logout, failed refresh). */
+export const onAuthTokenChange = (listener: TokenListener): (() => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+
+const notify = (token: string | null) => listeners.forEach((listener) => listener(token));
+
+export const getAuthToken = (): string | null => storage.get(TOKEN_KEY);
+
+export const setAuthToken = (token: string): void => {
+  storage.set(TOKEN_KEY, token);
+  notify(token);
+};
+
+export const getRefreshToken = (): string | null => storage.get(REFRESH_TOKEN_KEY);
 
 export const setRefreshToken = (token: string): void => {
-  if (isBrowser) localStorage.setItem(REFRESH_TOKEN_KEY, token);
+  storage.set(REFRESH_TOKEN_KEY, token);
 };
 
 export const clearTokens = (): void => {
+  storage.remove(TOKEN_KEY);
+  storage.remove(REFRESH_TOKEN_KEY);
+  // Remove tokens written to localStorage by wp-react <= 1.0.x.
   if (isBrowser) {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    try {
+      window.localStorage.removeItem(TOKEN_KEY);
+      window.localStorage.removeItem(REFRESH_TOKEN_KEY);
+    } catch {
+      /* storage unavailable */
+    }
+  }
+  notify(null);
+};
+
+export interface RefreshOptions {
+  /** Send cookies with the refresh request (for HttpOnly refresh-token cookies). */
+  withCredentials?: boolean;
+  timeout?: number;
+}
+
+const pendingRefreshes = new Map<string, Promise<string | null>>();
+
+/**
+ * Exchange the refresh token for a new access token.
+ *
+ * Concurrent calls share one request. `refreshUrl` must be the absolute URL of the
+ * WordPress refresh endpoint. Returns `null` if there is nothing to refresh with.
+ * On failure the tokens are cleared and the error is re-thrown.
+ */
+export const refreshAuthToken = (
+  refreshUrl: string,
+  options: RefreshOptions = {}
+): Promise<string | null> => {
+  const pending = pendingRefreshes.get(refreshUrl);
+  if (pending) return pending;
+
+  const run = async (): Promise<string | null> => {
+    const refreshToken = getRefreshToken();
+    if (!refreshToken && !options.withCredentials) return null;
+    if (!isAbsoluteHttpUrl(refreshUrl)) {
+      throw new Error(
+        `wp-react: refresh URL must be an absolute http(s) URL, got "${refreshUrl}". ` +
+          'Set `refreshUrl` or `restUrl` in the config.'
+      );
+    }
+
+    try {
+      const response = await axios.post(
+        refreshUrl,
+        refreshToken ? { refresh_token: refreshToken } : {},
+        {
+          withCredentials: !!options.withCredentials,
+          timeout: options.timeout ?? 10000,
+        }
+      );
+      const token: unknown = response.data?.token ?? response.data?.data?.token;
+      const nextRefresh: unknown = response.data?.refresh_token;
+      if (typeof token !== 'string' || !token) {
+        throw new Error('wp-react: refresh response did not contain a token');
+      }
+      if (typeof nextRefresh === 'string' && nextRefresh) setRefreshToken(nextRefresh);
+      setAuthToken(token);
+      return token;
+    } catch (error) {
+      clearTokens();
+      throw error;
+    }
+  };
+
+  const promise = run().finally(() => pendingRefreshes.delete(refreshUrl));
+  pendingRefreshes.set(refreshUrl, promise);
+  return promise;
+};
+
+/* -------------------------------------------------------------------------- */
+/* URL helpers                                                                */
+/* -------------------------------------------------------------------------- */
+
+const pageBase = (): string =>
+  isBrowser && window.location?.href ? window.location.href : 'http://localhost/';
+
+export const isAbsoluteHttpUrl = (url: string): boolean => {
+  try {
+    const { protocol } = new URL(url);
+    return protocol === 'http:' || protocol === 'https:';
+  } catch {
+    return false;
   }
 };
 
-export const refreshAuthToken = async (refreshUrl: string): Promise<string | null> => {
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) return null;
-
+/** Origin of `url`, resolved against the current page; `null` if it is not http(s). */
+export const getOrigin = (url: string): string | null => {
   try {
-    const response = await axios.post(refreshUrl, { refresh_token: refreshToken });
-    const { token, refresh_token } = response.data;
-
-    setAuthToken(token);
-    if (refresh_token) setRefreshToken(refresh_token);
-    return token;
-  } catch (error) {
-    clearTokens();
-    throw error;
+    const parsed = new URL(url, pageBase());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.origin : null;
+  } catch {
+    return null;
   }
+};
+
+/** True if both URLs resolve to the same http(s) origin. */
+export const isSameOrigin = (url: string, reference: string): boolean => {
+  const a = getOrigin(url);
+  return a !== null && a === getOrigin(reference);
+};
+
+/** Joins a base URL and a path with exactly one slash between them. */
+export const joinUrl = (base: string, path: string): string =>
+  `${base.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
+
+/**
+ * The WordPress REST root (`https://site/wp-json`) for a configured REST URL.
+ * Accepts both `.../wp-json` and the older `.../wp-json/wp/v2` form.
+ */
+export const getRestRoot = (restUrl: string): string =>
+  restUrl.replace(/\/+$/, '').replace(/\/wp\/v2$/, '');
+
+/** Resolves the refresh endpoint: explicit `refreshUrl`, else `<rest root>/jwt-auth/v1/token/refresh`. */
+export const resolveRefreshUrl = (config: { refreshUrl?: string; restUrl?: string }): string => {
+  if (config.refreshUrl) return config.refreshUrl;
+  if (config.restUrl) return joinUrl(getRestRoot(config.restUrl), '/jwt-auth/v1/token/refresh');
+  return '';
 };

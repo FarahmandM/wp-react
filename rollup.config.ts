@@ -1,4 +1,5 @@
-import type { RollupOptions } from 'rollup';
+import type { Plugin, RollupOptions } from 'rollup';
+import { readFileSync } from 'node:fs';
 import { typescriptPaths } from 'rollup-plugin-typescript-paths';
 import commonjs from '@rollup/plugin-commonjs';
 import typescript from '@rollup/plugin-typescript';
@@ -8,60 +9,36 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
 import json from '@rollup/plugin-json';
+import { dts } from 'rollup-plugin-dts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-const isNodeBuiltin = (id) => {
-  return (
-    id.startsWith('node:') ||
-    [
-      'fs',
-      'path',
-      'url',
-      'crypto',
-      'os',
-      'http',
-      'https',
-      'stream',
-      'util',
-      'events',
-      'child_process',
-      'module',
-      'assert',
-      'buffer',
-      'querystring',
-      'net',
-      'tls',
-      'zlib',
-    ].includes(id)
-  );
+const pkg = JSON.parse(readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8')) as {
+  version: string;
 };
 
-const external = (id, importer) => {
+const ALIAS_PREFIXES = ['@utils/', '@api/', '@components/', '@hooks/', '@models/', '@core/'];
+
+/**
+ * Everything that is not our own source (relative paths, path aliases) is external:
+ * dependencies are installed by npm, not copied into dist, so consumers' `npm audit`
+ * sees them and they get security updates without a wp-react release.
+ */
+const external = (id: string, importer: string | undefined): boolean => {
   if (!importer) return false;
-
-  if (
-    id.startsWith('node:') ||
-    [
-      'fs',
-      'path',
-      'url',
-      'crypto',
-      'os',
-      'http',
-      'https',
-      'stream',
-      'util',
-      'events',
-      'child_process',
-    ].includes(id)
-  ) {
-    return true;
-  }
-
-  return !id.startsWith('.') && !id.startsWith('/') && !id.startsWith('\0');
+  if (ALIAS_PREFIXES.some((prefix) => id.startsWith(prefix))) return false;
+  return !id.startsWith('.') && !path.isAbsolute(id) && !id.startsWith('\0');
 };
+
+/** Replaces the version placeholder in src/core/init.ts. */
+const injectVersion = (): Plugin => ({
+  name: 'inject-version',
+  transform(code) {
+    if (!code.includes('__WP_REACT_VERSION__')) return null;
+    return { code: code.split('__WP_REACT_VERSION__').join(pkg.version), map: null };
+  },
+});
 
 const sharedPlugins = [
   alias({
@@ -83,6 +60,7 @@ const sharedPlugins = [
     defaultIsModuleExports: true,
   }),
   json(),
+  injectVersion(),
 ];
 
 const config: RollupOptions[] = [
@@ -106,29 +84,13 @@ const config: RollupOptions[] = [
     plugins: [
       ...sharedPlugins,
       typescript({
-        tsconfig: './tsconfig.json',
-        declaration: true,
-        declarationDir: 'dist',
-        exclude: ['**/*.test.*', 'src/cli/**/*'],
+        tsconfig: './tsconfig.build.json',
+        declaration: false,
+        declarationMap: false,
         outputToFilesystem: true,
       }),
     ],
-    external: (id, importer) => {
-      if (!importer) return false;
-
-      if (
-        id.startsWith('@utils/') ||
-        id.startsWith('@api/') ||
-        id.startsWith('@components/') ||
-        id.startsWith('@hooks/') ||
-        id.startsWith('@models/') ||
-        id.startsWith('@core/')
-      ) {
-        return false;
-      }
-
-      return !id.startsWith('.') && !id.startsWith('/') && !id.startsWith('\0');
-    },
+    external,
   },
   {
     input: 'src/cli/index.ts',
@@ -136,20 +98,27 @@ const config: RollupOptions[] = [
       file: 'dist/cli/index.js',
       format: 'es',
       sourcemap: true,
-      //banner: '#!/usr/bin/env node', // No need!
       inlineDynamicImports: true,
     },
     plugins: [
       ...sharedPlugins,
       typescript({
-        tsconfig: './tsconfig.json',
-        declaration: false,
-        declarationMap: false,
-        exclude: ['**/*.test.*'],
+        tsconfig: './tsconfig.cli.json',
         outputToFilesystem: true,
       }),
     ],
-    external: (id) => isNodeBuiltin(id),
+    external,
+  },
+  {
+    // One bundled declaration file per format, so types resolve under every
+    // moduleResolution (bundler, node16/nodenext ESM and CJS).
+    input: 'src/index.ts',
+    output: [
+      { file: 'dist/index.d.ts', format: 'es' },
+      { file: 'dist/index.d.cts', format: 'es' },
+    ],
+    plugins: [dts({ tsconfig: './tsconfig.build.json' })],
+    external,
   },
 ];
 

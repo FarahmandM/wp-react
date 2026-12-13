@@ -1,5 +1,6 @@
-export const formatDate = (dateString: string): string => {
-  return new Date(dateString).toLocaleDateString();
+export const formatDate = (dateString: string, locale?: string): string => {
+  const date = new Date(dateString);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(locale);
 };
 
 export const truncate = (str: string, length: number): string => {

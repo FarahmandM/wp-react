@@ -1,18 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { WpUser } from '@models/user';
-import { WpRestClient } from '@api/WpRestClient';
-import { useWpConfig } from '@components/providers/WpConfigProvider';
+import { useRestClient, useWpConfig } from '@components/providers/WpConfigProvider';
 
 export const useUser = (id: number) => {
   const { restUrl } = useWpConfig();
-  const query = useQuery<WpUser>({
+  const client = useRestClient();
+  const validId = Number.isSafeInteger(id) && id > 0;
+
+  const query = useQuery<WpUser, Error>({
     queryKey: ['wp-user', id],
-    queryFn: async () => {
-      const client = new WpRestClient({ baseURL: restUrl });
-      const response = await client.get(`/wp/v2/users/${id}`);
-      return response as WpUser;
-    },
-    enabled: !!id && !!restUrl,
+    queryFn: () => client.get<WpUser>(`/wp/v2/users/${id}`),
+    enabled: validId && !!restUrl,
   });
 
   return {

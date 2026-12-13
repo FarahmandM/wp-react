@@ -1,2 +1,3 @@
-export { WpConfigProvider } from './WpConfigProvider';
-export { WpAuthProvider } from './WpAuthProvider';
+export * from './WpConfigProvider';
+export * from './WpAuthProvider';
+export * from './ReactQueryProvider';

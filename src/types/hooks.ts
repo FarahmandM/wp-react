@@ -1,14 +1,6 @@
-// ./types/hooks.d.ts
-import { WpPost, WpUser, WpCategory, WpMedia } from '.';
+import type { WpPost, WpCategory, WpMedia } from '.';
 
-export interface UseAuthResult {
-  user: WpUser | null;
-  login: (credentials: { username: string; password: string }) => Promise<void>;
-  logout: () => void;
-  refreshToken: () => Promise<string | null>;
-  error?: string;
-  isAuthenticated: boolean;
-}
+export type { AuthContextValue as UseAuthResult } from '@components/providers/WpAuthProvider';
 
 export interface UsePostsResult {
   posts: WpPost[];

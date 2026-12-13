@@ -6,9 +6,10 @@ export { WpPost } from './components/WpPost';
 export { WpMenu } from './components/WpMenu';
 export { WpImage } from './components/WpImage';
 export { ErrorBoundary } from './components/ErrorBoundary';
-export { WpConfigProvider } from './components/providers/WpConfigProvider';
+export { WpConfigProvider, useRestClient } from './components/providers/WpConfigProvider';
 export { WpAuthProvider } from './components/providers/WpAuthProvider';
-export { ReactQueryProvider } from './components/providers/ReactQueryProvider';
+export type { AuthContextValue, LoginCredentials } from './components/providers/WpAuthProvider';
+export { ReactQueryProvider, createWpQueryClient } from './components/providers/ReactQueryProvider';
 
 export * from './hooks';
 
