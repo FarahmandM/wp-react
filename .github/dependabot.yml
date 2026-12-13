@@ -11,3 +11,8 @@ updates:
         versions: ['10.x']
       - dependency-name: 'typescript'
         versions: ['7.x']
+
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'

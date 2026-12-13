@@ -120,8 +120,8 @@ function ProtectedData() {
 
   const fetchData = async () => {
     if (!isAuthenticated) return;
-    const response = await client.get('/wp/v2/users/me');
-    console.log(response.data);
+    const me = await client.get('/wp/v2/users/me');
+    console.log(me);
   };
 
   return <button onClick={fetchData}>Fetch My Data</button>;

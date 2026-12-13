@@ -1,47 +1,72 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import { WpConfig } from '@models/config';
-import { getEnvVar } from '@utils/env';
+import { getConfig } from '@core/config';
+import { configureTokenStorage } from '@utils/auth';
+import { WpRestClient } from '@api/WpRestClient';
 
 interface ConfigProviderProps {
-  config: Partial<WpConfig>;
+  /** Overrides for this subtree. Omit to use the global/env config. */
+  config?: Partial<WpConfig>;
   children: React.ReactNode;
   /**
-   * If true, will initialize from process.env when no parent config exists
+   * If true, values not given in `config` come from the global config
+   * (`initializeWpReact()` and `REACT_APP_*` environment variables) when there is no parent provider.
    * @default true
    */
   loadEnvDefaults?: boolean;
 }
 
-const ConfigContext = createContext<WpConfig>({} as WpConfig);
+const ConfigContext = createContext<WpConfig | null>(null);
+const RestClientContext = createContext<WpRestClient | null>(null);
+
+/** A key that only changes when the config's content changes, so inline objects don't rebuild clients. */
+const configKey = (config: Partial<WpConfig>): string =>
+  JSON.stringify(config, (key, value) =>
+    key === 'tokenStorage' && typeof value === 'object' ? '[custom]' : value
+  );
+
+const EMPTY: Partial<WpConfig> = {};
 
 export const WpConfigProvider: React.FC<ConfigProviderProps> = ({
-  config,
+  config = EMPTY,
   children,
   loadEnvDefaults = true,
 }) => {
   const parentConfig = useContext(ConfigContext);
+  const key = configKey(config);
 
   const fullConfig = useMemo<WpConfig>(() => {
-    // Start with either parent config or env defaults
-    const baseConfig = parentConfig.restUrl
-      ? parentConfig
-      : loadEnvDefaults
-        ? {
-            restUrl: getEnvVar('REACT_APP_WP_REST_URL') || '',
-            graphqlUrl: getEnvVar('REACT_APP_WP_GRAPHQL_URL') || '',
-            authUrl: getEnvVar('REACT_APP_JWT_AUTH_URL') || '',
-            refreshUrl: getEnvVar('REACT_APP_JWT_REFRESH_URL') || '',
-            cacheTtl: parseInt(getEnvVar('REACT_APP_CACHE_TTL') || '300000'),
-          }
-        : {};
+    const base = parentConfig ?? (loadEnvDefaults ? getConfig() : {});
+    return { ...base, ...config };
+    // `key` tracks the content of `config`.
+  }, [parentConfig, key, loadEnvDefaults, config.tokenStorage]);
 
-    return {
-      ...baseConfig,
-      ...config,
-    };
-  }, [parentConfig, config, loadEnvDefaults]);
+  // Must happen before children (e.g. WpAuthProvider) read tokens in their effects,
+  // which run before this component's effects. configureTokenStorage is idempotent.
+  if (fullConfig.tokenStorage) configureTokenStorage(fullConfig.tokenStorage);
 
-  return <ConfigContext.Provider value={fullConfig}>{children}</ConfigContext.Provider>;
+  const client = useMemo(() => WpRestClient.fromConfig(fullConfig), [fullConfig]);
+
+  return (
+    <ConfigContext.Provider value={fullConfig}>
+      <RestClientContext.Provider value={client}>{children}</RestClientContext.Provider>
+    </ConfigContext.Provider>
+  );
 };
 
-export const useWpConfig = (): WpConfig => useContext(ConfigContext);
+/** The effective config: the nearest `WpConfigProvider`, else the global config. */
+export const useWpConfig = (): WpConfig => useContext(ConfigContext) ?? getConfig();
+
+/**
+ * The shared REST client for the nearest `WpConfigProvider`. It attaches the access token
+ * (only to configured origins) and refreshes it on 401.
+ */
+export const useRestClient = (): WpRestClient => {
+  const shared = useContext(RestClientContext);
+  const config = useWpConfig();
+  const fallback = useMemo(
+    () => (shared ? null : WpRestClient.fromConfig(config)),
+    [shared, config]
+  );
+  return (shared ?? fallback)!;
+};

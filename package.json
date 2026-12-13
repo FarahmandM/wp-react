@@ -1,6 +1,6 @@
 {
   "name": "wp-react",
-  "version": "1.0.9",
+  "version": "2.0.0",
   "description": "A modern, type-safe React toolkit for headless WordPress with REST and GraphQL support.",
   "author": "Farahmand Moslemi",
   "license": "MIT",
@@ -20,11 +20,18 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
-    }
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
   },
+  "sideEffects": false,
   "type": "module",
   "files": [
     "dist",
@@ -36,17 +43,20 @@
     "wp-react-cli": "./dist/cli/index.js"
   },
   "scripts": {
-    "build": "npm run clean && rollup -c && tsc-alias",
+    "build": "npm run clean && rollup -c",
     "postbuild": "chmod +x ./dist/cli/index.js",
     "dev": "rollup -c -w",
     "test": "jest --coverage",
+    "test:watch": "jest --watch",
     "update-license-years": "ts-node src/scripts/update-license-years.ts",
-    "prepublishOnly": "npm run update-license-years && npm run build && npm run test",
+    "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build",
     "lint": "eslint .",
-    "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,md}\"",
-    "typecheck": "tsc --noEmit",
+    "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,md}\" \"tests/**/*.{ts,tsx}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,js,jsx,json,md}\" \"tests/**/*.{ts,tsx}\"",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.jest.json",
     "cli": "ts-node src/cli/index.ts",
-    "clean": "rm -rf ./dist ./coverage"
+    "clean": "rm -rf ./dist ./coverage",
+    "check:package": "publint && attw --pack . --profile node16"
   },
   "keywords": [
     "wp-react",
@@ -67,42 +77,40 @@
     "cli"
   ],
   "peerDependencies": {
+    "@tanstack/react-query": "^5.0.0",
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
     "@eslint/js": "^9.39.4",
     "@rollup/plugin-alias": "^6.0.1",
     "@rollup/plugin-commonjs": "^29.1.0",
     "@rollup/plugin-json": "^6.2.0",
     "@rollup/plugin-node-resolve": "^16.0.1",
     "@rollup/plugin-typescript": "^12.3.1",
+    "@tanstack/react-query": "^5.108.7",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@types/express": "^5.0.3",
-    "@types/inquirer": "^9.0.8",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "dotenv": "^18.0.10",
     "eslint": "^9.39.4",
     "eslint-config-prettier": "^10.1.5",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "express": "^5.3.0",
-    "inquirer": "^15.0.0",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
-    "open": "^11.0.4",
     "prettier": "^3.10.2",
+    "publint": "^0.3.25",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "rollup": "^4.70.2",
+    "rollup-plugin-dts": "^6.5.1",
     "rollup-plugin-typescript-paths": "^1.5.0",
     "ts-jest": "^29.4.15",
     "ts-node": "^10.9.2",
-    "tsc-alias": "^1.9.12",
     "tsconfig-paths": "^4.2.0",
     "tslib": "^2.9.1",
     "typescript": "^6.0.3",
@@ -110,14 +118,13 @@
   },
   "dependencies": {
     "@opentelemetry/api": "^1.9.1",
-    "@opentelemetry/sdk-trace-web": "^2.12.0",
-    "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-query-devtools": "^5.108.7",
-    "@types/inquirer": "^9.0.8",
     "axios": "^1.21.1",
     "dompurify": "^3.5.0",
-    "follow-redirects": "^1.16.3",
-    "graphql-request": "^7.1.2"
+    "dotenv": "^18.0.10",
+    "graphql-request": "^7.1.2",
+    "inquirer": "^15.0.0",
+    "open": "^11.0.4"
   },
   "overrides": {
     "form-data": "^4.0.6",

@@ -1,18 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { WpPost } from '@models/post';
-import { WpRestClient } from '@api/WpRestClient';
-import { useWpConfig } from '@components/providers/WpConfigProvider';
+import { useRestClient, useWpConfig } from '@components/providers/WpConfigProvider';
 
 export const usePost = (id: number) => {
   const { restUrl } = useWpConfig();
+  const client = useRestClient();
+  const validId = Number.isSafeInteger(id) && id > 0;
 
-  return useQuery<WpPost>({
+  return useQuery<WpPost, Error>({
     queryKey: ['wp-post', id],
-    queryFn: async () => {
-      const client = new WpRestClient({ baseURL: restUrl });
-      const response = await client.get(`/wp/v2/posts/${id}`, { _embed: true });
-      return response as WpPost;
-    },
-    enabled: !!id && !!restUrl,
+    queryFn: () => client.get<WpPost>(`/wp/v2/posts/${id}`, { _embed: true }),
+    enabled: validId && !!restUrl,
   });
 };

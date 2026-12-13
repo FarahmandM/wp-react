@@ -1,62 +1,10 @@
-import { useMemo } from 'react';
-import type { InternalAxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
-import { useAuth } from '@hooks/useAuth';
-import { WpRestClient } from '@api/WpRestClient';
-import { useWpConfig } from '@components/providers/WpConfigProvider';
+import { useRestClient } from '@components/providers/WpConfigProvider';
+import type { WpRestClient } from '@api/WpRestClient';
 
-export const useApiClient = () => {
-  const { user, refreshToken } = useAuth();
-  const { restUrl } = useWpConfig();
-
-  //const client = new WpRestClient({ baseURL: restUrl });
-  const client = useMemo(() => {
-    const instance = new WpRestClient({ baseURL: restUrl });
-
-    instance.client.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-      if (user?.token) {
-        config.headers.set('Authorization', `Bearer ${user.token}`);
-      }
-      return config;
-    });
-
-    instance.client.interceptors.response.use(
-      (response: AxiosResponse) => response,
-      async (error: AxiosError) => {
-        if (error.response?.status === 401) {
-          const newToken = await refreshToken();
-          if (error.config && error.config.headers) {
-            error.config.headers['Authorization'] = `Bearer ${newToken}`;
-          }
-          return instance.client(error.config as InternalAxiosRequestConfig);
-        }
-
-        return Promise.reject(error);
-      }
-    );
-
-    return instance;
-  }, [user?.token, refreshToken, restUrl]);
-
-  /*
-    client.client.interceptors.request.use(config => {
-        if (user?.token) {
-            config.headers.Authorization = `Bearer ${user.token}`;
-        }
-        return config;
-    });
-
-    client.client.interceptors.response.use(
-        response => response,
-        async error => {
-            if (error.response?.status === 401) {
-                const newToken = await refreshToken();
-                error.config.headers.Authorization = `Bearer ${newToken}`;
-                return client.client(error.config);
-            }
-            return Promise.reject(error);
-        }
-    );
-    */
-
-  return client;
-};
+/**
+ * The authenticated REST client for the nearest `WpConfigProvider`.
+ *
+ * It attaches the access token only to configured WordPress origins, refreshes the token on
+ * a 401 (one shared refresh for concurrent requests) and retries the request once.
+ */
+export const useApiClient = (): WpRestClient => useRestClient();

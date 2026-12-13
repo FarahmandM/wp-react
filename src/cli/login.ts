@@ -1,17 +1,35 @@
 import axios from 'axios';
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 import dotenv from 'dotenv';
 import { startOAuthFlow } from './oauth';
+import { toPlainText } from '@utils/formatters';
+import { ask, maskToken, validateHttpUrl, warnIfInsecure } from './shared';
 
-async function ask<T = any>(questions: any[]): Promise<T> {
-  const { default: inquirer } = await import('inquirer');
-  const result = await inquirer.prompt(questions);
-  return result as T;
+export async function testJwtLogin(authUrl: string): Promise<void> {
+  warnIfInsecure(authUrl);
+  const { username, password } = await ask<{ username: string; password: string }>([
+    { type: 'input', name: 'username', message: 'Username:' },
+    { type: 'password', name: 'password', message: 'Password:', mask: '*' },
+  ]);
+
+  try {
+    const res = await axios.post(authUrl, { username, password }, { timeout: 15000 });
+    const data = res.data?.data?.token ? res.data.data : res.data;
+    console.log('✅ JWT Login successful');
+    console.log('Token:', maskToken(data?.token));
+    if (data?.user_display_name) console.log('User:', data.user_display_name);
+  } catch (err: any) {
+    const message = err.response?.data?.message;
+    console.error(
+      '❌ JWT Login failed:',
+      typeof message === 'string' ? toPlainText(message) : err.message
+    );
+    process.exitCode = 1;
+  }
 }
 
 export async function runLogin() {
-  // 1. Read existing .env to get the JWT URL
   const envPath = path.resolve(process.cwd(), '.env');
   let existingJwtUrl = '';
   if (fs.existsSync(envPath)) {
@@ -19,7 +37,7 @@ export async function runLogin() {
     existingJwtUrl = env.REACT_APP_JWT_AUTH_URL || '';
   }
 
-  const { method } = await ask([
+  const { method } = await ask<{ method: string }>([
     {
       type: 'select',
       name: 'method',
@@ -29,25 +47,16 @@ export async function runLogin() {
   ]);
 
   if (method === 'JWT') {
-    const { authUrl, username, password } = await ask([
+    const { authUrl } = await ask<{ authUrl: string }>([
       {
         type: 'input',
         name: 'authUrl',
         message: 'JWT Auth URL:',
-        default: existingJwtUrl || 'http://localhost/wp-json/jwt-auth/v1/token', // <--- Use saved URL!
+        default: existingJwtUrl || 'http://localhost/wp-json/jwt-auth/v1/token',
+        validate: validateHttpUrl,
       },
-      { type: 'input', name: 'username', message: 'Username:' },
-      { type: 'password', name: 'password', message: 'Password:', mask: '*' },
     ]);
-
-    try {
-      const res = await axios.post(authUrl, { username, password });
-      console.log('✅ JWT Login successful');
-      console.log('Token:', res.data.token);
-      console.log('User:', res.data.user_display_name);
-    } catch (err: any) {
-      console.error('❌ JWT Login failed:', err.response?.data?.message || err.message);
-    }
+    await testJwtLogin(authUrl);
   } else if (method === 'OAuth') {
     await startOAuthFlow();
   }

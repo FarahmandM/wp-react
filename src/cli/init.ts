@@ -1,26 +1,16 @@
-import fs from 'fs';
-import path from 'path';
-//import inquirer from 'inquirer';
-//import * as inquirer from 'inquirer';
-//import prompt from 'inquirer';
+import fs from 'node:fs';
+import path from 'node:path';
 import axios from 'axios';
 import dotenv from 'dotenv';
-import { URL } from 'url';
-
-type PromptQuestion = {
-  type: string;
-  name: string;
-  message: string;
-  default?: string;
-  choices?: string[];
-  mask?: string;
-};
-
-async function ask<T = any>(questions: any[]): Promise<T> {
-  const { default: inquirer } = await import('inquirer');
-  const result = await inquirer.prompt(questions);
-  return result as T;
-}
+import { testJwtLogin } from './login';
+import {
+  ask,
+  validateEnvFileName,
+  validateHttpUrl,
+  validateTtl,
+  warnIfInsecure,
+  writeEnvFile,
+} from './shared';
 
 interface EnvAnswers {
   REACT_APP_WP_REST_URL: string;
@@ -28,41 +18,44 @@ interface EnvAnswers {
   REACT_APP_JWT_AUTH_URL: string;
   REACT_APP_CACHE_TTL: string;
   authType?: string;
-  envTarget?: string;
+  envTarget: string;
 }
 
-const envFilePath = path.resolve(process.cwd(), '.env');
-
-const askEnvConfig = async () => {
+const askEnvConfig = async (): Promise<EnvAnswers> => {
+  const envFilePath = path.resolve(process.cwd(), '.env');
   let existingEnv: Record<string, string> = {};
   if (fs.existsSync(envFilePath)) {
     existingEnv = dotenv.parse(fs.readFileSync(envFilePath));
   }
 
-  const answers = await ask<EnvAnswers>([
+  return ask<EnvAnswers>([
     {
       type: 'input',
       name: 'REACT_APP_WP_REST_URL',
-      message: 'WordPress REST API base URL:',
-      default: existingEnv.REACT_APP_WP_REST_URL || 'http://localhost/wp-json/wp/v2',
+      message: 'WordPress REST API root URL:',
+      default: existingEnv.REACT_APP_WP_REST_URL || 'http://localhost/wp-json',
+      validate: validateHttpUrl,
     },
     {
       type: 'input',
       name: 'REACT_APP_WP_GRAPHQL_URL',
       message: 'WordPress GraphQL endpoint:',
       default: existingEnv.REACT_APP_WP_GRAPHQL_URL || 'http://localhost/graphql',
+      validate: validateHttpUrl,
     },
     {
       type: 'input',
       name: 'REACT_APP_JWT_AUTH_URL',
       message: 'JWT Auth endpoint:',
       default: existingEnv.REACT_APP_JWT_AUTH_URL || 'http://localhost/wp-json/jwt-auth/v1/token',
+      validate: validateHttpUrl,
     },
     {
       type: 'input',
       name: 'REACT_APP_CACHE_TTL',
       message: 'Cache TTL (ms):',
       default: existingEnv.REACT_APP_CACHE_TTL || '300000',
+      validate: validateTtl,
     },
     {
       type: 'select',
@@ -73,61 +66,26 @@ const askEnvConfig = async () => {
     {
       type: 'input',
       name: 'envTarget',
-      message: 'Save to which env file? (e.g. .env, .env.dev, .env.prod)',
+      message: 'Save to which env file? (e.g. .env, .env.development, .env.production)',
       default: '.env',
+      validate: validateEnvFileName,
     },
   ]);
-
-  return answers;
 };
 
-const validateUrl = async (url: string, label: string) => {
+const checkReachable = async (url: string, label: string) => {
+  warnIfInsecure(url);
   try {
-    new URL(url);
-    const res = await axios.get(url);
+    const res = await axios.get(url, { timeout: 10000, maxRedirects: 3 });
     console.log(`✅ ${label} reachable (${res.status})`);
   } catch (err: any) {
-    console.error(`❌ ${label} unreachable or invalid: ${err.message}`);
+    if (err.response) {
+      console.log(`✅ ${label} reachable (Server responded with ${err.response.status})`);
+    } else {
+      console.error(`❌ ${label} unreachable: ${err.message}`);
+    }
   }
 };
-
-const testJWTLogin = async (url: string) => {
-  const { username, password } = await ask([
-    { type: 'input', name: 'username', message: 'Username:' },
-    { type: 'password', name: 'password', message: 'Password:', mask: '*' },
-  ]);
-
-  try {
-    const res = await axios.post(url, { username, password });
-    console.log(`✅ Logged in. Token: ${res.data.token}`);
-  } catch (err: any) {
-    console.error(`❌ JWT Login failed: ${err.response?.data?.message || err.message}`);
-  }
-};
-
-const testOAuthLogin = () => {
-  console.log('🔒 OAuth flow not implemented yet (redirect/token exchange UI needed)');
-};
-
-function mergeEnv(newVars: Record<string, string>, dryRun = false, filePath = envFilePath) {
-  const envContent = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf-8') : '';
-
-  const parsed = dotenv.parse(envContent);
-  const merged = { ...parsed, ...newVars };
-
-  const result = Object.entries(merged)
-    .filter(([key]) => key.startsWith('REACT_APP_'))
-    .map(([k, v]) => `${k}="${v}"`)
-    .join('\n');
-
-  if (dryRun) {
-    console.log('🧪 .env preview:\n' + result);
-    return;
-  }
-
-  fs.writeFileSync(filePath, result);
-  console.log(`✅ .env updated at ${filePath}`);
-}
 
 export async function runInit(args: string[]) {
   console.log('🔧 wp-react CLI Configurator\n');
@@ -143,14 +101,14 @@ export async function runInit(args: string[]) {
     REACT_APP_CACHE_TTL: vars.REACT_APP_CACHE_TTL,
   };
 
-  await validateUrl(envVars.REACT_APP_WP_REST_URL, 'REST URL');
-  await validateUrl(envVars.REACT_APP_WP_GRAPHQL_URL, 'GraphQL URL');
+  await checkReachable(envVars.REACT_APP_WP_REST_URL, 'REST URL');
+  await checkReachable(envVars.REACT_APP_WP_GRAPHQL_URL, 'GraphQL URL');
 
   if (vars.authType === 'JWT Login') {
-    await testJWTLogin(envVars.REACT_APP_JWT_AUTH_URL);
+    await testJwtLogin(envVars.REACT_APP_JWT_AUTH_URL);
+  } else if (vars.authType === 'OAuth Login') {
+    console.log('ℹ️  Run `wp-react-cli login` and choose OAuth to test an OAuth flow.');
   }
 
-  mergeEnv(envVars, isDryRun, targetPath);
+  writeEnvFile(targetPath, envVars, isDryRun);
 }
-
-//main();

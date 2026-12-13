@@ -1,13 +1,11 @@
-import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { WpRestClient } from '@api/WpRestClient';
-import { useWpConfig } from '@components/providers/WpConfigProvider';
-//import { WpMenuProps } from '@models/components/WpMenu';
+import { useRestClient, useWpConfig } from '@components/providers/WpConfigProvider';
+import { safeUrl } from '@utils/sanitize';
 import type { WpMenuProps, Menu } from '@components/WpMenu.types';
 
 export const WpMenu = ({ location, className }: WpMenuProps) => {
+  const client = useRestClient();
   const { restUrl } = useWpConfig();
-  const client = useMemo(() => new WpRestClient({ baseURL: restUrl }), [restUrl]);
 
   const {
     data: menu,
@@ -15,14 +13,8 @@ export const WpMenu = ({ location, className }: WpMenuProps) => {
     isLoading,
   } = useQuery<Menu>({
     queryKey: ['wp-menu', location],
-    queryFn: async () => {
-      //const response = await WpRestClient.get(`/menus/v1/locations/${location}`);
-      //const response = await client.get(`/menus/v1/locations/${location}`) as { data: Menu };
-      const response = await client.get<Menu>(`/menus/v1/locations/${location}`);
-
-      return response;
-    },
-    enabled: !!restUrl,
+    queryFn: () => client.get<Menu>(`/menus/v1/locations/${encodeURIComponent(location)}`),
+    enabled: !!location && !!restUrl,
   });
 
   if (isLoading) return <div>Loading menu...</div>;
@@ -31,11 +23,16 @@ export const WpMenu = ({ location, className }: WpMenuProps) => {
 
   return (
     <nav className={className}>
-      {menu?.items?.map((item: any) => (
-        <a key={item.ID} href={item.url}>
-          {item.title}
-        </a>
-      ))}
+      {menu?.items?.map((item) => {
+        const href = safeUrl(item.url);
+        return href ? (
+          <a key={item.ID} href={href}>
+            {item.title}
+          </a>
+        ) : (
+          <span key={item.ID}>{item.title}</span>
+        );
+      })}
     </nav>
   );
 };

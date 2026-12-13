@@ -1,25 +1,134 @@
-import axios, { AxiosInstance, AxiosResponse, AxiosError, AxiosRequestConfig } from 'axios';
-import { getAuthToken, refreshAuthToken } from '@utils/auth';
+import axios, {
+  AxiosError,
+  AxiosInstance,
+  AxiosRequestConfig,
+  InternalAxiosRequestConfig,
+} from 'axios';
+import type { WpConfig } from '@models/config';
+import {
+  getAuthToken,
+  getOrigin,
+  getRestRoot,
+  refreshAuthToken,
+  resolveRefreshUrl,
+} from '@utils/auth';
 
-interface WpRestConfig {
+export interface WpRestConfig {
+  /** REST root, e.g. `https://example.com/wp-json` (a trailing `/wp/v2` is removed). */
   baseURL: string;
+  /** Request timeout in ms. Default 10000. */
   timeout?: number;
   headers?: Record<string, string>;
-  authToken?: string;
+  /** Absolute refresh endpoint. Defaults to `<baseURL>/jwt-auth/v1/token/refresh`. */
+  refreshUrl?: string;
+  /** Refresh the access token and retry once on 401. Default true. */
+  autoRefreshToken?: boolean;
+  /** Send cookies with requests (HttpOnly refresh-token cookie setups). */
+  withCredentials?: boolean;
+  /** Extra origins that may receive the access token. The baseURL origin is always allowed. */
+  trustedOrigins?: string[];
+  /** Query parameters merged into every GET request. */
+  defaultParams?: Record<string, any>;
+  /** Log method and URL of each request. */
+  debug?: boolean;
 }
 
-interface AxiosRequestConfigWithRetry extends AxiosRequestConfig {
-  _retry?: boolean;
+/** Per-request options understood by `WpRestClient`. */
+export interface WpRequestConfig extends AxiosRequestConfig {
+  /** Do not attach the access token to this request. */
+  skipAuth?: boolean;
+  /** Do not refresh and retry this request on 401 (e.g. the login request itself). */
+  skipAuthRefresh?: boolean;
 }
+
+interface InternalConfig extends InternalAxiosRequestConfig {
+  skipAuth?: boolean;
+  skipAuthRefresh?: boolean;
+  _retry?: boolean;
+  _authAttached?: boolean;
+}
+
+/** Error thrown for every failed request made through `WpRestClient`. */
+export class WpApiError extends Error {
+  /** HTTP status, if the server answered. */
+  readonly status?: number;
+  /** WordPress error code, e.g. `rest_post_invalid_id`. */
+  readonly code?: string;
+  /** Response body, if any. Not included in `message`. */
+  readonly data?: unknown;
+  /** Axios-compatible shape, so `error.response?.status` checks keep working. */
+  readonly response?: { status: number; data: unknown };
+
+  constructor(message: string, init: { status?: number; code?: string; data?: unknown } = {}) {
+    super(message);
+    this.name = 'WpApiError';
+    this.status = init.status;
+    this.code = init.code;
+    this.data = init.data;
+    if (init.status !== undefined) this.response = { status: init.status, data: init.data };
+  }
+}
+
+export const toWpApiError = (error: unknown): WpApiError => {
+  if (error instanceof WpApiError) return error;
+  if (axios.isAxiosError(error)) {
+    const err = error as AxiosError<any>;
+    if (err.response) {
+      const body = err.response.data;
+      const wpMessage = typeof body?.message === 'string' ? body.message : undefined;
+      return new WpApiError(wpMessage || `Request failed with status ${err.response.status}`, {
+        status: err.response.status,
+        code: typeof body?.code === 'string' ? body.code : undefined,
+        data: body,
+      });
+    }
+    if (err.request) {
+      return new WpApiError(
+        err.code === 'ECONNABORTED' ? 'Request timed out' : 'No response received from server',
+        { code: err.code }
+      );
+    }
+    return new WpApiError(err.message);
+  }
+  return new WpApiError(error instanceof Error ? error.message : String(error));
+};
+
+export interface WpResponseMeta<T> {
+  data: T;
+  headers: Record<string, string>;
+  /** `X-WP-Total`, if present. */
+  total?: number;
+  /** `X-WP-TotalPages`, if present. */
+  totalPages?: number;
+}
+
+const headerNumber = (value: unknown): number | undefined => {
+  const n = Number(value);
+  return value !== undefined && value !== null && value !== '' && Number.isFinite(n)
+    ? n
+    : undefined;
+};
 
 export class WpRestClient {
-  public client: AxiosInstance;
-  private pendingTokenRefresh: Promise<string | null> | null = null;
+  /** The underlying axios instance. Requests made on it get the same auth handling. */
+  public readonly client: AxiosInstance;
+  private readonly options: WpRestConfig;
+  private readonly trustedOrigins: Set<string>;
 
   constructor(config: Partial<WpRestConfig> = {}) {
+    const baseURL = config.baseURL ? getRestRoot(config.baseURL) : '';
+    this.options = { autoRefreshToken: true, ...config, baseURL };
+
+    this.trustedOrigins = new Set(
+      [baseURL || '/', ...(config.trustedOrigins ?? [])]
+        .map((url) => getOrigin(url))
+        .filter((origin): origin is string => !!origin)
+    );
+
     this.client = axios.create({
-      baseURL: config.baseURL || '',
-      timeout: config.timeout || 5000,
+      baseURL,
+      timeout: config.timeout ?? 10000,
+      withCredentials: !!config.withCredentials,
       headers: {
         'Content-Type': 'application/json',
         ...(config.headers || {}),
@@ -29,120 +138,157 @@ export class WpRestClient {
     this.setupInterceptors();
   }
 
+  /** Builds a client from a `WpConfig` (as given to `WpConfigProvider`). */
+  static fromConfig(config: WpConfig): WpRestClient {
+    return new WpRestClient({
+      baseURL: config.restUrl || '',
+      timeout: config.timeout,
+      headers: config.headers,
+      refreshUrl: resolveRefreshUrl(config),
+      withCredentials: config.withCredentials,
+      trustedOrigins: [
+        ...(config.trustedOrigins ?? []),
+        ...[config.authUrl, config.refreshUrl, config.graphqlUrl].filter(
+          (url): url is string => !!url
+        ),
+      ],
+      defaultParams: config.defaultParams,
+      debug: config.debug,
+    });
+  }
+
+  /** True if the access token may be sent to `url`. */
+  isTrustedUrl(url: string): boolean {
+    const origin = getOrigin(url);
+    return origin !== null && this.trustedOrigins.has(origin);
+  }
+
+  private get refreshUrl(): string {
+    return this.options.refreshUrl || resolveRefreshUrl({ restUrl: this.options.baseURL });
+  }
+
   private setupInterceptors() {
-    // Request interceptor
-    this.client.interceptors.request.use(async (config) => {
-      const token = getAuthToken();
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
+    this.client.interceptors.request.use((config: InternalConfig) => {
+      const url = this.client.getUri(config);
+      const trusted = this.isTrustedUrl(url);
+
+      // Never send credentials to an origin we were not configured for.
+      if (!trusted) {
+        config.headers.delete('Authorization');
+        config.withCredentials = false;
+      } else if (!config.skipAuth && !config.headers.has('Authorization')) {
+        const token = getAuthToken();
+        if (token) {
+          config.headers.set('Authorization', `Bearer ${token}`);
+          config._authAttached = true;
+        }
+      }
+
+      if (this.options.debug) {
+        console.debug(`[wp-react] ${(config.method || 'get').toUpperCase()} ${url}`);
       }
       return config;
     });
 
-    // Response interceptor
     this.client.interceptors.response.use(
       (response) => response,
       async (error: AxiosError) => {
-        const originalRequest = error.config as AxiosRequestConfigWithRetry;
+        const original = error.config as InternalConfig | undefined;
 
-        if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
-          originalRequest._retry = true;
+        const canRetry =
+          this.options.autoRefreshToken &&
+          error.response?.status === 401 &&
+          original &&
+          !original._retry &&
+          !original.skipAuth &&
+          !original.skipAuthRefresh &&
+          this.isTrustedUrl(this.client.getUri(original));
 
-          try {
-            const newToken = await this.handleTokenRefresh();
-            if (newToken) {
-              if (!originalRequest.headers) {
-                originalRequest.headers = {};
-              }
-              originalRequest.headers.Authorization = `Bearer ${newToken}`;
-              return this.client(originalRequest);
-            }
-          } catch (refreshError) {
-            console.error('Token refresh failed:', refreshError);
-          }
+        if (!canRetry) return Promise.reject(toWpApiError(error));
+
+        original._retry = true;
+        let newToken: string | null = null;
+        try {
+          newToken = await refreshAuthToken(this.refreshUrl, {
+            withCredentials: this.options.withCredentials,
+          });
+        } catch {
+          // refreshAuthToken has cleared the tokens; report the original 401.
+          return Promise.reject(toWpApiError(error));
         }
+        if (!newToken) return Promise.reject(toWpApiError(error));
 
-        return Promise.reject(error);
+        original.headers.set('Authorization', `Bearer ${newToken}`);
+        return this.client.request(original);
       }
     );
   }
 
-  private async handleTokenRefresh(): Promise<string | null> {
-    if (!this.pendingTokenRefresh) {
-      this.pendingTokenRefresh = refreshAuthToken('/jwt-auth/v1/token/refresh').finally(() => {
-        this.pendingTokenRefresh = null;
-      });
+  private async run<T>(request: () => Promise<{ data: T }>): Promise<T> {
+    try {
+      return (await request()).data;
+    } catch (error) {
+      throw toWpApiError(error);
     }
-    return this.pendingTokenRefresh;
   }
 
   /**
    * Sends a GET request to the WordPress REST API.
    * @param endpoint API endpoint (e.g., '/wp/v2/posts')
-   * @param params Query parameters.
-   * @returns Promise containing the response data.
+   * @param params Query parameters, merged over `defaultParams`.
    */
-  async get<T>(endpoint: string, params?: Record<string, any>): Promise<T> {
-    const response = await this.client.get<T>(endpoint, { params });
-    return response.data;
+  get<T>(endpoint: string, params?: Record<string, any>, config?: WpRequestConfig): Promise<T> {
+    return this.run(() =>
+      this.client.get<T>(endpoint, {
+        ...config,
+        params: { ...this.options.defaultParams, ...params },
+      })
+    );
   }
 
-  /**
-   * Sends a POST request to the WordPress REST API.
-   * @param endpoint API endpoint (e.g., '/wp/v2/posts')
-   * @param data Request body.
-   * @returns Promise containing the response data.
-   */
-  async post<T>(endpoint: string, data?: any): Promise<T> {
-    const response = await this.client.post<T>(endpoint, data);
-    return response.data;
-  }
-
-  /**
-   * Sends a PUT request to the WordPress REST API.
-   * @param endpoint API endpoint (e.g., '/wp/v2/posts/1')
-   * @param data Request body.
-   * @returns Promise containing the response data.
-   */
-  async put<T>(endpoint: string, data?: any): Promise<T> {
+  /** GET that also returns response headers and WordPress pagination totals. */
+  async getWithMeta<T>(
+    endpoint: string,
+    params?: Record<string, any>,
+    config?: WpRequestConfig
+  ): Promise<WpResponseMeta<T>> {
     try {
-      const response = await this.client.put<T>(endpoint, data);
-      return response.data;
+      const response = await this.client.get<T>(endpoint, {
+        ...config,
+        params: { ...this.options.defaultParams, ...params },
+      });
+      const headers: Record<string, string> = {};
+      Object.entries(response.headers ?? {}).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) headers[key.toLowerCase()] = String(value);
+      });
+      return {
+        data: response.data,
+        headers,
+        total: headerNumber(headers['x-wp-total']),
+        totalPages: headerNumber(headers['x-wp-totalpages']),
+      };
     } catch (error) {
-      throw this.handleError(error as AxiosError);
+      throw toWpApiError(error);
     }
   }
 
-  /**
-   * Sends a DELETE request to the WordPress REST API.
-   * @param endpoint API endpoint (e.g., '/wp/v2/posts/1')
-   * @returns Promise containing the response data.
-   */
-  async delete<T>(endpoint: string): Promise<T> {
-    try {
-      const response = await this.client.delete<T>(endpoint);
-      return response.data;
-    } catch (error) {
-      throw this.handleError(error as AxiosError);
-    }
+  /** Sends a POST request to the WordPress REST API. */
+  post<T>(endpoint: string, data?: unknown, config?: WpRequestConfig): Promise<T> {
+    return this.run(() => this.client.post<T>(endpoint, data, config));
   }
 
-  /**
-   * Handles Axios errors and throws a more informative error.
-   * @param error The Axios error.
-   * @throws {Error} A more descriptive error.
-   */
-  private handleError(error: AxiosError): Error {
-    if (error.response) {
-      throw new Error(
-        `Request failed with status ${error.response.status}: ${JSON.stringify(
-          error.response.data
-        )}`
-      );
-    } else if (error.request) {
-      throw new Error('No response received from server');
-    } else {
-      throw new Error(error.message);
-    }
+  /** Sends a PUT request to the WordPress REST API. */
+  put<T>(endpoint: string, data?: unknown, config?: WpRequestConfig): Promise<T> {
+    return this.run(() => this.client.put<T>(endpoint, data, config));
+  }
+
+  /** Sends a PATCH request to the WordPress REST API. */
+  patch<T>(endpoint: string, data?: unknown, config?: WpRequestConfig): Promise<T> {
+    return this.run(() => this.client.patch<T>(endpoint, data, config));
+  }
+
+  /** Sends a DELETE request to the WordPress REST API. */
+  delete<T>(endpoint: string, config?: WpRequestConfig): Promise<T> {
+    return this.run(() => this.client.delete<T>(endpoint, config));
   }
 }

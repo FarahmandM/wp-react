@@ -1,30 +1,30 @@
 import { useQuery } from '@tanstack/react-query';
-import { getGraphQLClient } from '@api/lazyGraphQLClient';
-import { getConfig } from '@core/config';
+import { useGraphQLClient } from '@api/WpGraphQLClient';
+import { useWpConfig } from '@components/providers/WpConfigProvider';
 import { PostFragment } from '@models/api/graphql/fragments';
 import { WpGraphQLQueryPosts } from '@models/api/graphql/queries';
 
+const ALL_POSTS_QUERY = `
+  ${PostFragment}
+  query AllPosts {
+    posts {
+      nodes {
+        ...PostFragment
+      }
+    }
+  }
+`;
+
 export const useGraphQLPosts = () => {
+  const { graphqlUrl } = useWpConfig();
+  const client = useGraphQLClient();
+
   return useQuery({
-    queryKey: ['graphql-posts'],
+    queryKey: ['graphql-posts', graphqlUrl],
     queryFn: async () => {
-      const { graphqlUrl } = getConfig();
-      if (!graphqlUrl) throw new Error('GraphQL URL is not configured');
-      const client = await getGraphQLClient(graphqlUrl);
-
-      const query = `
-                ${PostFragment}
-                query AllPosts {
-                        posts {
-                            nodes {
-                                ...PostFragment
-                            }
-                        }
-                }
-            `;
-
-      const data = await client.request<WpGraphQLQueryPosts>(query);
+      const data = await client.request<WpGraphQLQueryPosts>(ALL_POSTS_QUERY);
       return data.posts.nodes;
     },
+    enabled: !!graphqlUrl,
   });
 };

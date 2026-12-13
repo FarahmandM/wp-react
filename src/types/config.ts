@@ -1,10 +1,37 @@
+import type { TokenStorage, TokenStorageType } from '@utils/auth';
+
 export interface WpConfig {
+  /** WordPress REST root, e.g. `https://example.com/wp-json`. */
   restUrl?: string;
+  /** WPGraphQL endpoint, e.g. `https://example.com/graphql`. */
   graphqlUrl?: string;
+  /** JWT login endpoint. Defaults to `<restUrl>/jwt-auth/v1/token`. */
   authUrl?: string;
+  /** JWT refresh endpoint. Defaults to `<restUrl>/jwt-auth/v1/token/refresh`. */
   refreshUrl?: string;
+  /** Default React Query stale time in ms. */
   cacheTtl?: number;
+  /** Extra headers sent with every REST and GraphQL request. */
   headers?: Record<string, string>;
+  /** Log requests (method and URL only, never headers or bodies) to the console. */
   debug?: boolean;
+  /** Query parameters merged into every REST GET request. */
   defaultParams?: Record<string, any>;
+  /** Request timeout in ms. Default 10000. */
+  timeout?: number;
+  /**
+   * Where tokens are stored. Default `memory` (see `TokenStorageType`).
+   * Changing it at runtime moves the current tokens.
+   */
+  tokenStorage?: TokenStorageType | TokenStorage;
+  /**
+   * Send cookies with API requests. Enable it when WordPress issues the refresh token as an
+   * HttpOnly cookie, which is the recommended production setup.
+   */
+  withCredentials?: boolean;
+  /**
+   * Extra origins (e.g. `https://cdn.example.com`) that may receive the access token.
+   * The origins of `restUrl`, `graphqlUrl`, `authUrl` and `refreshUrl` are always allowed.
+   */
+  trustedOrigins?: string[];
 }
