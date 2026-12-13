@@ -50,7 +50,7 @@
     "CHANGELOG.md"
   ],
   "bin": {
-    "wp-react-cli": "./dist/cli/index.js"
+    "wp-react-cli": "dist/cli/index.js"
   },
   "scripts": {
     "build": "npm run clean && rollup -c",
