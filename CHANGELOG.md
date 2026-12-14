@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-14
+
 ### Added
 
 - `<WpBlocks>`: renders Gutenberg content block by block, with your React components for chosen blocks (at any
@@ -32,7 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `wp-react/server` exports `WpGraphQLClient`, `WpGraphQLError` and `toGraphQLError`. `WpGraphQLClient.request()`
   takes an optional `{ signal }`.
 - `<WpMenu>`: links with `target="_blank"` open in a new tab with `rel="noopener noreferrer"`.
-- Development: ESLint 10; deprecated test dependencies replaced (no changes to the published package).
+- Dependencies: DOMPurify 3.5.1.
+- Development: ESLint 10; deprecated test dependencies replaced; Rollup plugins updated (no changes to the published
+  package).
 
 ## [2.1.0] - 2026-12-13
 
