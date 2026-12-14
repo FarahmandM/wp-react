@@ -226,7 +226,7 @@ export class WpRestClient {
         if (!canRetry) return Promise.reject(toWpApiError(error));
 
         original._retry = true;
-        let newToken: string | null = null;
+        let newToken: string | null;
         try {
           newToken = await refreshAuthToken(this.refreshUrl, {
             withCredentials: this.options.withCredentials,

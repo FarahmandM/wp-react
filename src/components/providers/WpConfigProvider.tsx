@@ -44,7 +44,9 @@ export const WpConfigProvider: React.FC<ConfigProviderProps> = ({
   const fullConfig = useMemo<WpConfig>(() => {
     const base = parentConfig ?? (loadEnvDefaults ? getConfig() : {});
     return { ...base, ...config };
-    // `key` tracks the content of `config`.
+    // `key` tracks the content of `config`, so an inline config object does not rebuild
+    // the clients on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parentConfig, key, loadEnvDefaults, config.tokenStorage]);
 
   // Must happen before children (e.g. WpAuthProvider) read tokens in their effects,

@@ -5,10 +5,6 @@ updates:
     schedule:
       interval: 'weekly'
     ignore:
-      - dependency-name: 'eslint'
-        versions: ['10.x']
-      - dependency-name: '@eslint/js'
-        versions: ['10.x']
       - dependency-name: 'typescript'
         versions: ['7.x']
 

@@ -1,1 +1,7 @@
-export type { WpMenuProps, MenuItem, Menu } from '@models/components/WpMenu';
+export type {
+  WpMenuProps,
+  MenuItem,
+  Menu,
+  WpMenuErrorInfo,
+  WpMenuErrorReason,
+} from '@models/components/WpMenu';

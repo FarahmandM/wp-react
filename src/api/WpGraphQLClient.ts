@@ -118,7 +118,7 @@ export class WpGraphQLClient {
       ) {
         throw error;
       }
-      let token: string | null = null;
+      let token: string | null;
       try {
         token = await refreshAuthToken(this.config.refreshUrl, {
           withCredentials: this.config.withCredentials,
