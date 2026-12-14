@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useGraphQLClient } from '@api/WpGraphQLClient';
+import { useGraphQLClient } from './useGraphQL';
 import { useWpConfig } from '@components/providers/WpConfigProvider';
 import { PostFragment } from '@models/api/graphql/fragments';
 import { WpGraphQLQueryPosts } from '@models/api/graphql/queries';

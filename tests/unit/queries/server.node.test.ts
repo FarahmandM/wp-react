@@ -4,6 +4,7 @@
 import { QueryClient, dehydrate } from '@tanstack/react-query';
 import { authHeader, mockHttp, requests } from '../../http';
 import { WpRestClient } from '@api/WpRestClient';
+import { WpGraphQLClient } from '@api/WpGraphQLClient';
 import { applicationPasswordHeader, clearTokens, setAuthToken } from '@utils/auth';
 import {
   createServerClient,
@@ -11,6 +12,9 @@ import {
   fetchPageBySlug,
   fetchPostBySlug,
   fetchRankMathSeo,
+  fetchSearch,
+  fetchGraphQLQuery,
+  prefetchGraphQLQuery,
   prefetchCategories,
   prefetchCollection,
   prefetchInfinitePosts,
@@ -131,4 +135,57 @@ test('fetchRankMathSeo parses the head returned by Rank Math', async () => {
 
   mockHttp(() => ({ status: 200, data: { success: false } }));
   await expect(fetchRankMathSeo(qc(), { restUrl: REST }, 'https://site.test/x')).rejects.toThrow();
+});
+
+test('fetchSearch uses the same key as useSearch', async () => {
+  mockHttp(() => ({ status: 200, data: [{ id: 1, title: 'Hi' }], headers: { 'x-wp-total': '1' } }));
+  const client = qc();
+  const page = await fetchSearch(client, { restUrl: REST }, '  hello ', { subtype: 'page' });
+  expect(page).toMatchObject({ items: [{ id: 1 }], totalItems: 1 });
+  expect(
+    client.getQueryData(wpKeys.search({ search: 'hello', type: 'post', subtype: 'page' }))
+  ).toBeDefined();
+});
+
+describe('GraphQL on the server', () => {
+  const GQL = 'https://site.test/graphql';
+  const respond = (body: unknown) =>
+    jest.fn(
+      async () =>
+        new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })
+    );
+
+  test('fetchGraphQLQuery and prefetchGraphQLQuery cache under the hook key', async () => {
+    const fetchFn = respond({ data: { generalSettings: { title: 'Site' } } });
+    const gql = new WpGraphQLClient({ endpoint: GQL, fetch: fetchFn as unknown as typeof fetch });
+    const client = qc();
+    const query = '{ generalSettings { title } }';
+    await expect(fetchGraphQLQuery(client, gql, query)).resolves.toEqual({
+      generalSettings: { title: 'Site' },
+    });
+    expect(client.getQueryData(wpKeys.graphql(GQL, query, undefined))).toBeDefined();
+    await prefetchGraphQLQuery(client, gql, '{ other }', { a: 1 });
+    expect(client.getQueryData(wpKeys.graphql(GQL, '{ other }', { a: 1 }))).toBeDefined();
+    expect(gql.endpoint).toBe(GQL);
+  });
+
+  test('fetchGraphQLQuery builds a client from a config and reports GraphQL errors', async () => {
+    await expect(fetchGraphQLQuery(qc(), { graphqlUrl: '' }, '{ a }')).rejects.toThrow(
+      /not configured/
+    );
+  });
+
+  test('a GraphQL request can be cancelled', async () => {
+    const fetchFn = jest.fn(
+      (_url: unknown, init: { signal: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          init.signal.addEventListener('abort', () => reject(new Error('aborted')));
+        })
+    );
+    const gql = new WpGraphQLClient({ endpoint: GQL, fetch: fetchFn as unknown as typeof fetch });
+    const controller = new AbortController();
+    const pending = gql.request('{ a }', undefined, { signal: controller.signal });
+    controller.abort();
+    await expect(pending).rejects.toThrow(/abort/);
+  });
 });

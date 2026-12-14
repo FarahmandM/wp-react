@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { ClientError, GraphQLClient, RequestDocument, Variables } from 'graphql-request';
 import type { WpConfig } from '@models/config';
 import {
@@ -11,7 +10,6 @@ import {
 } from '@utils/auth';
 import { isBrowser } from '@utils/env';
 import { getConfig } from '@core/config';
-import { useWpConfig } from '@components/providers/WpConfigProvider';
 
 export interface WpGraphQLConfig {
   /** WPGraphQL endpoint, e.g. `https://example.com/graphql`. */
@@ -48,6 +46,55 @@ const timeoutSignal = (ms: number): AbortSignal | undefined =>
   typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
     ? AbortSignal.timeout(ms)
     : undefined;
+
+/** The request is cancelled when either the timeout or the caller's signal fires. */
+const requestSignal = (ms: number, signal?: AbortSignal): AbortSignal | undefined => {
+  const timeout = timeoutSignal(ms);
+  if (!signal) return timeout;
+  if (!timeout) return signal;
+  return typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : signal;
+};
+
+/** Per-request options. */
+export interface WpGraphQLRequestOptions {
+  /** Cancels the request (React Query passes one to query functions). */
+  signal?: AbortSignal;
+}
+
+/**
+ * A failed GraphQL request with a readable message: the first GraphQL error, or the HTTP status.
+ * `errors` holds every GraphQL error and `data` any partial data.
+ */
+export class WpGraphQLError extends Error {
+  readonly status?: number;
+  readonly errors?: Array<{ message: string; [key: string]: unknown }>;
+  readonly data?: unknown;
+  constructor(
+    message: string,
+    init: { status?: number; errors?: WpGraphQLError['errors']; data?: unknown } = {}
+  ) {
+    super(message);
+    this.name = 'WpGraphQLError';
+    this.status = init.status;
+    this.errors = init.errors;
+    this.data = init.data;
+  }
+}
+
+/** Turns graphql-request's `ClientError` (whose message embeds the whole response) into a `WpGraphQLError`. */
+export const toGraphQLError = (error: unknown): Error => {
+  if (error instanceof WpGraphQLError) return error;
+  if (error instanceof ClientError) {
+    const { status, errors, data } = error.response as {
+      status: number;
+      errors?: Array<{ message: string }>;
+      data?: unknown;
+    };
+    const message = errors?.[0]?.message ?? `GraphQL request failed with status ${status}`;
+    return new WpGraphQLError(message, { status, errors, data });
+  }
+  return error instanceof Error ? error : new Error(String(error));
+};
 
 export class WpGraphQLClient {
   private readonly client: GraphQLClient;
@@ -90,6 +137,11 @@ export class WpGraphQLClient {
       timeout: config.timeout,
       applicationPassword: config.applicationPassword,
     });
+  }
+
+  /** The WPGraphQL endpoint this client sends requests to. */
+  get endpoint(): string {
+    return this.config.endpoint;
   }
 
   private assertEndpoint() {
@@ -135,13 +187,17 @@ export class WpGraphQLClient {
    * Execute a GraphQL query or mutation. On a 401 the token is refreshed and the request
    * retried once.
    */
-  request<T = any>(document: RequestDocument, variables?: Variables): Promise<T> {
+  request<T = any>(
+    document: RequestDocument,
+    variables?: Variables,
+    options: WpGraphQLRequestOptions = {}
+  ): Promise<T> {
     return this.withRefresh((requestHeaders) =>
       this.client.request<T>({
         document,
         variables,
         requestHeaders,
-        signal: timeoutSignal(this.config.timeout!),
+        signal: requestSignal(this.config.timeout!, options.signal),
       })
     );
   }
@@ -175,10 +231,4 @@ export const getGraphQLClient = (): WpGraphQLClient => {
     throw new Error('GraphQL client not initialized. Call initializeGraphQLClient() first.');
   }
   return clientInstance;
-};
-
-/** GraphQL client built from the nearest `WpConfigProvider` (falls back to the global config). */
-export const useGraphQLClient = (): WpGraphQLClient => {
-  const config = useWpConfig();
-  return useMemo(() => WpGraphQLClient.fromConfig(config), [config]);
 };

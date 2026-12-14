@@ -5,6 +5,8 @@
  */
 export { WpRestClient, WpApiError } from './api/WpRestClient';
 export type { WpRestConfig, WpRequestConfig } from './api/WpRestClient';
+export { WpGraphQLClient, WpGraphQLError, toGraphQLError } from './api/WpGraphQLClient';
+export type { WpGraphQLConfig, WpGraphQLRequestOptions } from './api/WpGraphQLClient';
 export * from './queries';
 export * from './queries/server';
 export {
@@ -25,3 +27,7 @@ export type { WpComment, WpCreateCommentInput } from './types/comment';
 export type { WpSeo, WpSeoImage, YoastHeadJson } from './types/seo';
 export type { WpConfig } from './types/config';
 export type { WpUser } from './types/user';
+export type { WpSearchResult } from './types/search';
+export type { WpBlock } from './types/blocks';
+export { parseBlocks, normalizeBlocks, blockToHtml, getPostBlocks } from './utils/blocks';
+export { getImageSrcSet, getImageSize, getImageCandidates } from './utils/images';

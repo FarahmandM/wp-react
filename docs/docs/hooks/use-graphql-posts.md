@@ -7,6 +7,8 @@ description: 'useGraphQLPosts hook reference: fetch WordPress posts using WPGrap
 
 The `useGraphQLPosts` hook fetches posts using WPGraphQL with type-safe queries and fragments.
 
+For any other query, or to choose the fields, use [`useGraphQLQuery`](/docs/hooks/use-graphql-query).
+
 ## Basic Usage
 
 ```tsx
