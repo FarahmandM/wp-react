@@ -3,7 +3,7 @@ export * from './api';
 export * from './utils';
 
 export { WpPost } from './components/WpPost';
-export { WpMenu } from './components/WpMenu';
+export { WpMenu, describeMenuError } from './components/WpMenu';
 export { WpImage } from './components/WpImage';
 export { ErrorBoundary } from './components/ErrorBoundary';
 export { WpSeo } from './components/WpSeo';
@@ -24,7 +24,13 @@ export type { WpComment, WpCreateCommentInput } from './types/comment';
 export type { WpSeo as WpSeoData, WpSeoImage, YoastHeadJson } from './types/seo';
 export type { WpConfig } from './types/config';
 export type { WpMedia } from './types/components/WpMedia';
-export type { WpMenuProps, MenuItem, Menu } from './types/components/WpMenu';
+export type {
+  WpMenuProps,
+  MenuItem,
+  Menu,
+  WpMenuErrorInfo,
+  WpMenuErrorReason,
+} from './types/components/WpMenu';
 export type { WpPostProps } from './types/components/WpPost';
 export type {
   UseAuthResult,

@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `<WpMenu>`: `loadingFallback` and `errorFallback` props. Errors are classified (`no-route`, `not-found`, `error`),
+  the cause and fix are logged to the console, and 4xx responses are not retried. `describeMenuError` is exported.
+- Docs: `<WpMenu>` needs the WP-REST-API V2 Menus plugin or a provided snippet, because WordPress core has no public
+  menu endpoint.
+
+### Changed
+
+- `<WpMenu>`: links with `target="_blank"` open in a new tab with `rel="noopener noreferrer"`.
+- Development: ESLint 10; deprecated test dependencies replaced (no changes to the published package).
+
 ## [2.1.0] - 2026-12-13
 
 ### Added

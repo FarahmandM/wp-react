@@ -93,7 +93,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.6",
-    "@eslint/js": "^9.39.4",
+    "@eslint/js": "^10.0.1",
     "@rollup/plugin-alias": "^6.1.0",
     "@rollup/plugin-commonjs": "^29.1.0",
     "@rollup/plugin-json": "^6.2.0",
@@ -106,9 +106,8 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^9.39.4",
+    "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
@@ -138,7 +137,15 @@
   },
   "overrides": {
     "form-data": "^4.0.6",
-    "js-yaml": "^4.3.2"
+    "js-yaml": "^4.3.2",
+    "jest-environment-jsdom": {
+      "jsdom": "^31.3.0"
+    },
+    "babel-plugin-istanbul": {
+      "test-exclude": "^8.0.0"
+    },
+    "glob": "^15.0.3",
+    "minimatch": "^11.0.13"
   },
   "allowScripts": {
     "@parcel/watcher@2.6.0": true,

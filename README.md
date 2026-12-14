@@ -207,7 +207,7 @@ import { useMedia, WpMenu, WpImage } from 'wp-react';
 const Header = () => (
   <header>
     {/* Fetches and renders a WordPress menu by location */}
-    <WpMenu location="primary-menu" className="main-nav" />
+    <WpMenu location="primary" className="main-nav" />
   </header>
 );
 
@@ -224,6 +224,64 @@ const Gallery = () => {
     </div>
   );
 };
+```
+
+#### Menus need a menu endpoint
+
+WordPress core has no public menu endpoint (`/wp/v2/menu-locations` and `/wp/v2/menu-items` require an
+administrator login), so `<WpMenu>` reads `/wp-json/menus/v1/locations/<location>`. Provide it in one of two ways:
+
+1. Install and activate the free **WP-REST-API V2 Menus** plugin, or
+2. Add this snippet, which registers the same route with the shape `<WpMenu>` expects:
+
+```php
+// functions.php (or a "Code Snippets" snippet): a public, read-only menu endpoint for wp-react.
+add_action('rest_api_init', function () {
+    register_rest_route('menus/v1', '/locations/(?P<location>[a-zA-Z0-9_-]+)', [
+        'methods'             => 'GET',
+        'permission_callback' => '__return_true', // menus are public on the site anyway
+        'callback'            => function (WP_REST_Request $request) {
+            $locations = get_nav_menu_locations();
+            $location  = $request['location'];
+            if (empty($locations[$location])) {
+                return new WP_Error('rest_menu_not_found', 'No menu is assigned to this location.', ['status' => 404]);
+            }
+            $menu  = wp_get_nav_menu_object($locations[$location]);
+            $items = wp_get_nav_menu_items($menu->term_id) ?: [];
+            return [
+                'term_id' => $menu->term_id,
+                'name'    => $menu->name,
+                'slug'    => $menu->slug,
+                'items'   => array_map(fn ($item) => [
+                    'ID'               => $item->ID,
+                    'title'            => wp_strip_all_tags($item->title),
+                    'url'              => $item->url,
+                    'menu_item_parent' => (int) $item->menu_item_parent,
+                    'menu_order'       => $item->menu_order,
+                    'target'           => $item->target,
+                ], $items),
+            ];
+        },
+    ]);
+});
+```
+
+Then:
+
+- **Find your location key:** open `/wp-json/menus/v1/locations` (with the plugin) or your theme's `register_nav_menus()`
+  call. Common keys are `primary` and `menu-1`.
+- **Assign a menu to it:** Appearance → Menus → Manage Locations. Block themes (Twenty Twenty-Three and later) keep menus
+  in the Navigation block and have no classic locations.
+
+If the menu cannot be loaded, visitors see a short message (or your `errorFallback`), and the cause and fix are logged
+to the browser console. For example, `rest_no_route` means the endpoint above is missing.
+
+```tsx
+<WpMenu
+  location="primary"
+  loadingFallback={<NavSkeleton />}
+  errorFallback={(info) => (info.reason === 'not-found' ? null : <p>Menu unavailable</p>)}
+/>
 ```
 
 ### 🔗 Routes by slug, "load more", custom post types
@@ -407,13 +465,13 @@ its `<script>` tag.
 
 ### Components
 
-| Component       | Props                                         | Description                                                 |
-| --------------- | --------------------------------------------- | ----------------------------------------------------------- |
-| `WpPost`        | `post: WpPost`, `className?`, `onPostLoaded?` | Renders post title and content with DOMPurify sanitization. |
-| `WpMenu`        | `location: string`, `className?`              | Fetches and renders a WordPress menu by its theme location. |
-| `WpImage`       | `image: WpMedia`, `className?`, `sizes?`      | Renders an image with sanitized caption support.            |
-| `ErrorBoundary` | `fallback: ReactNode`                         | Catches rendering errors in child components.               |
-| `WpSeo`         | `post?` or `seo?`, `jsonLd?`                  | Renders `<title>`, meta tags, canonical link and JSON-LD.   |
+| Component       | Props                                                          | Description                                                                      |
+| --------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `WpPost`        | `post: WpPost`, `className?`, `onPostLoaded?`                  | Renders post title and content with DOMPurify sanitization.                      |
+| `WpMenu`        | `location`, `className?`, `loadingFallback?`, `errorFallback?` | Fetches and renders a menu by theme location. Needs a menu endpoint (see above). |
+| `WpImage`       | `image: WpMedia`, `className?`, `sizes?`                       | Renders an image with sanitized caption support.                                 |
+| `ErrorBoundary` | `fallback: ReactNode`                                          | Catches rendering errors in child components.                                    |
+| `WpSeo`         | `post?` or `seo?`, `jsonLd?`                                   | Renders `<title>`, meta tags, canonical link and JSON-LD.                        |
 
 ---
 
@@ -488,6 +546,7 @@ By default tokens are kept **in memory only** (`tokenStorage: 'memory'`). An inj
 
 ### WordPress requirements
 
+- **Menus:** `<WpMenu>` needs the _WP-REST-API V2 Menus_ plugin or the snippet in [Menus need a menu endpoint](#menus-need-a-menu-endpoint).
 - **Login:** a JWT plugin exposing `POST /wp-json/jwt-auth/v1/token`. Automatic refresh additionally needs `/jwt-auth/v1/token/refresh`, which the classic _JWT Authentication for WP REST API_ plugin does **not** provide (with it, users simply log in again when the token expires).
 - Serve WordPress over **HTTPS** and restrict CORS to your front-end origin.
 
