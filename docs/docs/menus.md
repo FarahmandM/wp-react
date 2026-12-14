@@ -1,6 +1,4 @@
 ---
-sidebar_position: 5
-slug: /menus
 title: Menus
 description: 'Render WordPress menus with WpMenu: the menu endpoint it needs, finding location keys, and handling errors.'
 ---

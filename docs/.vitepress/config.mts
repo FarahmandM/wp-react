@@ -77,6 +77,7 @@ export default defineConfig({
             { text: 'Introduction', link: '/docs/intro' },
             { text: 'CLI', link: '/docs/cli' },
             { text: 'SSR, SEO, mutations and custom types', link: '/docs/advanced' },
+            { text: 'Menus', link: '/docs/menus' },
           ],
         },
         {
