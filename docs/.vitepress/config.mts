@@ -78,6 +78,8 @@ export default defineConfig({
             { text: 'CLI', link: '/docs/cli' },
             { text: 'SSR, SEO, mutations and custom types', link: '/docs/advanced' },
             { text: 'Menus', link: '/docs/menus' },
+            { text: 'Responsive images', link: '/docs/images' },
+            { text: 'Gutenberg blocks', link: '/docs/blocks' },
           ],
         },
         {
@@ -91,6 +93,8 @@ export default defineConfig({
             { text: 'useCategories', link: '/docs/hooks/use-categories' },
             { text: 'useUser', link: '/docs/hooks/use-user' },
             { text: 'useMedia', link: '/docs/hooks/use-media' },
+            { text: 'useSearch', link: '/docs/hooks/use-search' },
+            { text: 'useGraphQLQuery', link: '/docs/hooks/use-graphql-query' },
             { text: 'useGraphQLPosts', link: '/docs/hooks/use-graphql-posts' },
             { text: 'useApiClient', link: '/docs/hooks/use-api-client' },
             { text: 'useWpConfig', link: '/docs/hooks/use-wp-config' },

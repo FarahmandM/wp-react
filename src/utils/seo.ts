@@ -2,76 +2,12 @@ import type { WpPost } from '@models/post';
 import type { WpSeo, WpSeoImage, YoastHeadJson } from '@models/seo';
 import { toPlainText, truncate } from './formatters';
 import { safeUrl } from './sanitize';
+import { readAttributes, readTagName } from './htmlTags';
+import { decodeEntities } from './entities';
 
-const NAMED_ENTITIES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: '\u00a0',
-  ndash: '\u2013',
-  mdash: '\u2014',
-  hellip: '\u2026',
-  lsquo: '\u2018',
-  rsquo: '\u2019',
-  ldquo: '\u201c',
-  rdquo: '\u201d',
-  laquo: '\u00ab',
-  raquo: '\u00bb',
-  copy: '\u00a9',
-  reg: '\u00ae',
-  trade: '\u2122',
-};
+export { decodeEntities };
 
-const fromCodePoint = (code: number): string | undefined =>
-  Number.isInteger(code) && code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)
-    ? String.fromCodePoint(code)
-    : undefined;
-
-/**
- * Decodes HTML entities (`&amp;`, `&#8217;`, `&#x2019;` \u2026) into plain text, e.g. for titles
- * WordPress returns as HTML. The result is text: render it as text, never as HTML.
- */
-export const decodeEntities = (text: string): string => {
-  let out = '';
-  let i = 0;
-  while (i < text.length) {
-    const amp = text.indexOf('&', i);
-    if (amp === -1) {
-      out += text.slice(i);
-      break;
-    }
-    out += text.slice(i, amp);
-    const semi = text.indexOf(';', amp + 1);
-    if (semi === -1 || semi - amp > 12) {
-      out += '&';
-      i = amp + 1;
-      continue;
-    }
-    const name = text.slice(amp + 1, semi);
-    let decoded: string | undefined;
-    if (name[0] === '#') {
-      const hex = name[1] === 'x' || name[1] === 'X';
-      const digits = name.slice(hex ? 2 : 1);
-      if (digits && /^[0-9a-f]+$/i.test(digits) && (hex || /^\d+$/.test(digits))) {
-        decoded = fromCodePoint(parseInt(digits, hex ? 16 : 10));
-      }
-    } else {
-      decoded = NAMED_ENTITIES[name];
-    }
-    if (decoded === undefined) {
-      out += '&';
-      i = amp + 1;
-    } else {
-      out += decoded;
-      i = semi + 1;
-    }
-  }
-  return out;
-};
-
-/** HTML \u2192 plain text with entities decoded and whitespace collapsed. */
+/** HTML to plain text with entities decoded and whitespace collapsed. */
 const htmlToText = (html: string | undefined): string | undefined => {
   if (!html) return undefined;
   const text = decodeEntities(toPlainText(html)).split(/\s+/).join(' ').trim();
@@ -181,49 +117,6 @@ export const getSeo = (post: WpPost | null | undefined): WpSeo | undefined => {
 /* -------------------------------------------------------------------------- */
 /* Rank Math: parse the <head> HTML returned by /rankmath/v1/getHead          */
 /* -------------------------------------------------------------------------- */
-
-const isSpace = (ch: string | undefined) =>
-  ch === ' ' || ch === '\n' || ch === '\t' || ch === '\r' || ch === '\f';
-
-/**
- * Reads the attributes of a tag starting after its name, in one pass.
- * Returns the attributes and the index just past the closing `>`.
- */
-const readAttributes = (html: string, start: number) => {
-  const attrs: Record<string, string> = {};
-  let i = start;
-  while (i < html.length) {
-    while (isSpace(html[i]) || html[i] === '/') i++;
-    if (i >= html.length) break;
-    if (html[i] === '>') return { attrs, end: i + 1 };
-    let name = '';
-    while (i < html.length && !isSpace(html[i]) && !'=>/'.includes(html[i])) name += html[i++];
-    while (isSpace(html[i])) i++;
-    let value = '';
-    if (html[i] === '=') {
-      i++;
-      while (isSpace(html[i])) i++;
-      const quote = html[i];
-      if (quote === '"' || quote === "'") {
-        const close = html.indexOf(quote, i + 1);
-        const stop = close === -1 ? html.length : close;
-        value = html.slice(i + 1, stop);
-        i = stop + 1;
-      } else {
-        while (i < html.length && !isSpace(html[i]) && html[i] !== '>') value += html[i++];
-      }
-    }
-    if (name) attrs[name.toLowerCase()] = decodeEntities(value);
-  }
-  return { attrs, end: html.length };
-};
-
-const readTagName = (html: string, start: number) => {
-  let i = start;
-  let name = '';
-  while (i < html.length && /[a-z0-9]/i.test(html[i])) name += html[i++];
-  return { name: name.toLowerCase(), end: i };
-};
 
 /** Index of `</tag` (case-insensitive) at or after `from`, or -1. */
 const indexOfClose = (lower: string, tag: string, from: number) => lower.indexOf(`</${tag}`, from);

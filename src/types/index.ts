@@ -9,3 +9,5 @@ export * from './api';
 export * from './components/WpPost';
 export * from './components/WpMenu';
 export * from './components/WpMedia';
+export * from './search';
+export * from './blocks';

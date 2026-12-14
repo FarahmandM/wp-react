@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `<WpBlocks>`: renders Gutenberg content block by block, with your React components for chosen blocks (at any
+  depth) and sanitized HTML for the rest. Reads a post's `blocks` REST field (snippet in the docs), `content.raw`, or
+  falls back to `content.rendered`. `parseBlocks`, `normalizeBlocks`, `blockToHtml` and `getPostBlocks` are exported.
+- `<WpImage>`: `srcset`, `sizes`, `width` and `height` from the image sizes WordPress generates (cropped sizes left
+  out), lazy loading, and `size`, `maxWidth`, `priority`, `alt`, `caption` and `imgClassName` props.
+  `getImageSrcSet`, `getImageSize` and `getImageCandidates` are exported.
+- `useSearch(term, options)`: debounced search with `/wp/v2/search` over posts, pages, custom post types or terms.
+  `fetchSearch` for the server and `useDebouncedValue` are exported.
+- `useGraphQLQuery` and `useGraphQLMutation`: run any WPGraphQL query or mutation. `fetchGraphQLQuery` /
+  `prefetchGraphQLQuery` in `wp-react/server` share its query key. GraphQL errors are `WpGraphQLError`s, and requests
+  are cancelled when the query is.
+- `WpMedia` type: `media_details.sizes`, `mime_type`, `media_type`. New types `WpMediaSize`, `WpSearchResult`,
+  `WpBlock`.
 - `<WpMenu>`: `loadingFallback` and `errorFallback` props. Errors are classified (`no-route`, `not-found`, `error`),
   the cause and fix are logged to the console, and 4xx responses are not retried. `describeMenuError` is exported.
 - Docs: `<WpMenu>` needs the WP-REST-API V2 Menus plugin or a provided snippet, because WordPress core has no public
@@ -16,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `wp-react/server` exports `WpGraphQLClient`, `WpGraphQLError` and `toGraphQLError`. `WpGraphQLClient.request()`
+  takes an optional `{ signal }`.
 - `<WpMenu>`: links with `target="_blank"` open in a new tab with `rel="noopener noreferrer"`.
 - Development: ESLint 10; deprecated test dependencies replaced (no changes to the published package).
 

@@ -1,10 +1,13 @@
 import type { WpRestClient } from '@api/WpRestClient';
+import { toGraphQLError, type WpGraphQLClient } from '@api/WpGraphQLClient';
+import type { RequestDocument, Variables } from 'graphql-request';
 import type { WpPost } from '@models/post';
 import type { WpTerm } from '@models/category';
 import type { WpComment } from '@models/comment';
 import type { WpMedia } from '@models/components/WpMedia';
 import type { WpUser } from '@models/user';
 import type { WpSeo } from '@models/seo';
+import type { WpSearchResult } from '@models/search';
 import { parseHeadHtml } from '@utils/seo';
 
 /** A page of a collection, with WordPress's pagination totals. */
@@ -67,6 +70,13 @@ export const wpKeys = {
     slug === undefined
       ? ['wp-item-slug', namespace, restBase]
       : ['wp-item-slug', namespace, restBase, slug, params],
+  graphql: (endpoint?: string, query?: string, variables?: Params) =>
+    endpoint === undefined
+      ? ['wp-graphql']
+      : query === undefined
+        ? ['wp-graphql', endpoint]
+        : ['wp-graphql', endpoint, query, variables ?? null],
+  search: (params?: Params) => (params === undefined ? ['wp-search'] : ['wp-search', params]),
   rankMathSeo: (url: string) => ['wp-rankmath-seo', url],
   comments: (postId?: number, params?: Params) =>
     postId === undefined ? ['wp-comments'] : ['wp-comments', postId, params],
@@ -210,5 +220,60 @@ export const rankMathSeoQuery = (client: WpRestClient, url: string) => ({
       throw new Error('wp-react: Rank Math returned no head for this URL');
     }
     return parseHeadHtml(res.head);
+  },
+});
+
+export type WpSearchType = 'post' | 'term' | 'post-format';
+
+const SEARCH_TYPES: WpSearchType[] = ['post', 'term', 'post-format'];
+
+/**
+ * Searches the site through `/wp/v2/search`, which covers every searchable post type
+ * (`type: 'post'`), or terms (`type: 'term'`).
+ */
+export const searchQuery = (
+  client: WpRestClient,
+  term: string,
+  params: { type?: WpSearchType; subtype?: string | string[] } & Record<string, any> = {}
+) => {
+  const { type = 'post', subtype, ...rest } = params;
+  const subtypes = subtype === undefined ? undefined : Array.isArray(subtype) ? subtype : [subtype];
+  const query = {
+    ...rest,
+    search: term,
+    type,
+    ...(subtypes ? { subtype: subtypes.join(',') } : {}),
+  };
+  return {
+    queryKey: wpKeys.search(query),
+    queryFn: async (): Promise<WpPage<WpSearchResult>> => {
+      if (!SEARCH_TYPES.includes(type)) throw new Error(`wp-react: invalid search type "${type}"`);
+      subtypes?.forEach((s) => s === 'any' || assertRestPath(s, 'restBase'));
+      const res = await client.getWithMeta<WpSearchResult[]>('/wp/v2/search', query);
+      return { items: res.data, totalItems: res.total, totalPages: res.totalPages };
+    },
+  };
+};
+
+/** The text of a GraphQL document, used in query keys. */
+export const graphqlSource = (document: RequestDocument): string => {
+  if (typeof document === 'string') return document.trim();
+  const body = (document as { loc?: { source?: { body?: string } } }).loc?.source?.body;
+  return (body ?? JSON.stringify(document)).trim();
+};
+
+/** Any WPGraphQL query, keyed by endpoint, query text and variables. */
+export const graphqlQuery = <T>(
+  client: WpGraphQLClient,
+  query: RequestDocument,
+  variables?: Variables
+) => ({
+  queryKey: wpKeys.graphql(client.endpoint, graphqlSource(query), variables as Params),
+  queryFn: async ({ signal }: { signal?: AbortSignal }): Promise<T> => {
+    try {
+      return await client.request<T>(query, variables, { signal });
+    } catch (error) {
+      throw toGraphQLError(error);
+    }
   },
 });
