@@ -1,6 +1,4 @@
 ---
-sidebar_position: 1
-slug: /hooks/overview
 description: 'Every wp-react hook for WordPress: posts, pages, media, categories, users, GraphQL queries, authentication, and configuration access.'
 ---
 

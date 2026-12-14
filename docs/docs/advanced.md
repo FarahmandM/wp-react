@@ -1,6 +1,4 @@
 ---
-sidebar_position: 4
-slug: /advanced
 title: SSR, SEO, mutations and custom types
 description: 'Server-side prefetching, Yoast and Rank Math SEO, mutations, comments, slugs, infinite scroll and custom post types with wp-react.'
 ---

@@ -12,7 +12,7 @@ export default defineConfig(
       'examples/**',
       '**/node_modules/**',
       '**/.rollup.cache*/**',
-      '**/.docusaurus/**',
+      '**/.vitepress/cache/**',
       '**/build/**',
       'docs/**',
       'eslint.config.mjs',

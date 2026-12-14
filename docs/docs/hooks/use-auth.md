@@ -1,6 +1,4 @@
 ---
-sidebar_position: 2
-slug: /hooks/use-auth
 title: useAuth
 description: 'useAuth hook reference: access authentication state, user info, token, and refresh capabilities in your React components.'
 ---

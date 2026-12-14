@@ -1,6 +1,4 @@
 ---
-sidebar_position: 10
-slug: /hooks/use-api-client
 title: useApiClient
 description: 'useApiClient hook reference: get an authenticated Axios client with automatic token refresh and request/response interceptors.'
 ---

@@ -1,43 +1,15 @@
-# Website
+# wp-react docs
 
-This website is built using [Docusaurus](https://docusaurus.io/), a modern static website generator.
-
-## Installation
+The documentation site at [wp-react.js.org](https://wp-react.js.org), built with [VitePress](https://vitepress.dev).
 
 ```bash
-npm install
+npm ci
+npm run dev      # local server with hot reload
+npm run build    # static site in ./build
+npm run preview  # serve the built site
 ```
 
-**Note**: feel free to use the package manager of your choice.
-
-## Local Development
-
-```bash
-npm run start
-```
-
-This command starts a local development server and opens up a browser window. Most changes are reflected live without having to restart the server.
-
-## Build
-
-```bash
-npm run build
-```
-
-This command generates static content into the `build` directory and can be served using any static contents hosting service.
-
-## Deployment
-
-Using SSH:
-
-```bash
-USE_SSH=true npm run deploy
-```
-
-Not using SSH:
-
-```bash
-GIT_USER=<Your GitHub username> npm run deploy
-```
-
-If you are using GitHub Pages for hosting, this command is a convenient way to build the website and push to the `gh-pages` branch.
+- Pages are Markdown files under `docs/` (URL `/docs/<path>`), plus `index.md` (home) and `about.md`.
+- Add new pages to the sidebar in `.vitepress/config.mts`.
+- Files in `public/` are served as they are (images, `BingSiteAuth.xml`).
+- Pushes to `master` are deployed to GitHub Pages by `.github/workflows/docs.yml`.

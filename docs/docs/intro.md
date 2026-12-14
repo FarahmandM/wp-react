@@ -1,6 +1,4 @@
 ---
-sidebar_position: 1
-slug: /intro
 title: Introduction
 description: 'wp-react is a type-safe React toolkit for headless WordPress: type-safe hooks for REST and GraphQL, built-in authentication, caching, and a CLI.'
 ---

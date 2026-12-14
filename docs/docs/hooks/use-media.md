@@ -1,6 +1,4 @@
 ---
-sidebar_position: 8
-slug: /hooks/use-media
 title: useMedia
 description: 'useMedia hook reference: fetch WordPress media library files with filtering and pagination.'
 ---

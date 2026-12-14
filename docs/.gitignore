@@ -1,12 +1,10 @@
 # Dependencies
 /node_modules
 
-# Production
+# Build output and VitePress cache
 /build
-
-# Generated files
-.docusaurus
-.cache-loader
+/.vitepress/cache
+/.vitepress/dist
 
 # Misc
 .DS_Store
