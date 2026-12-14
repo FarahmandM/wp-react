@@ -7,29 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.2.0] - 2026-12-14
-
-### Added
-
-- `<WpBlocks>`: renders Gutenberg content block by block, with your React components for chosen blocks (at any
-  depth) and sanitized HTML for the rest. Reads a post's `blocks` REST field (snippet in the docs), `content.raw`, or
-  falls back to `content.rendered`. `parseBlocks`, `normalizeBlocks`, `blockToHtml` and `getPostBlocks` are exported;
-  `parseBlocks` returns exactly what WordPress's `parse_blocks()` returns (checked against WordPress 7.2).
-- `<WpImage>`: `srcset`, `sizes`, `width` and `height` from the image sizes WordPress generates (cropped sizes left
-  out), lazy loading, and `size`, `maxWidth`, `priority`, `alt`, `caption` and `imgClassName` props.
-  `getImageSrcSet`, `getImageSize` and `getImageCandidates` are exported.
-- `useSearch(term, options)`: debounced search with `/wp/v2/search` over posts, pages, custom post types or terms.
-  Titles are returned as plain text (WordPress sends HTML). `fetchSearch` for the server and `useDebouncedValue` are
-  exported.
-- `useGraphQLQuery` and `useGraphQLMutation`: run any WPGraphQL query or mutation. `fetchGraphQLQuery` /
-  `prefetchGraphQLQuery` in `wp-react/server` share its query key. GraphQL errors are `WpGraphQLError`s, and requests
-  are cancelled when the query is.
-- `WpMedia` type: `media_details.sizes`, `mime_type`, `media_type`. New types `WpMediaSize`, `WpSearchResult`,
-  `WpBlock`.
-- `<WpMenu>`: `loadingFallback` and `errorFallback` props. Errors are classified (`no-route`, `not-found`, `error`),
-  the cause and fix are logged to the console, and 4xx responses are not retried. `describeMenuError` is exported.
-- Docs: `<WpMenu>` needs the WP-REST-API V2 Menus plugin or a provided snippet, because WordPress core has no public
-  menu endpoint.
+## [2.2.1] - 2026-12-14
 
 ### Fixed
 
@@ -53,8 +31,36 @@ both common JWT plugins and the menu plugin).
   `Access-Control-Allow-Origin: *`, which browsers refuse for requests with cookies. GraphQL requests now send cookies
   to the same origin only (they authenticate with the access token), and an expired access token is refreshed before
   a GraphQL request, because WPGraphQL ignores it instead of answering 401.
+- `useSearch` / `fetchSearch` return titles as plain text (WordPress sends them as HTML, e.g. `Tom &#038; Jerry`).
+  `WpSearchResult.subtype` is optional: term results have the taxonomy in `type` and no `subtype`.
+- `parseBlocks` keeps the whitespace between top-level blocks as freeform blocks, so it returns exactly what
+  WordPress's `parse_blocks()` returns (checked against a fixture from WordPress 7.2).
+- Docs: the intro told to run `npx wp-react-cli init`, which outside a project runs an unrelated npm package; it is
+  now `npx -p wp-react wp-react-cli init`. Bundler support for `.env` and a JWT plugin comparison were added.
 - Docs: the docs site's examples passed `restUrl` / `graphqlUrl` as `WpConfigProvider` props (they belong in
   `config`) and left out `ReactQueryProvider`, so they did not run.
+
+## [2.2.0] - 2026-12-14
+
+### Added
+
+- `<WpBlocks>`: renders Gutenberg content block by block, with your React components for chosen blocks (at any
+  depth) and sanitized HTML for the rest. Reads a post's `blocks` REST field (snippet in the docs), `content.raw`, or
+  falls back to `content.rendered`. `parseBlocks`, `normalizeBlocks`, `blockToHtml` and `getPostBlocks` are exported.
+- `<WpImage>`: `srcset`, `sizes`, `width` and `height` from the image sizes WordPress generates (cropped sizes left
+  out), lazy loading, and `size`, `maxWidth`, `priority`, `alt`, `caption` and `imgClassName` props.
+  `getImageSrcSet`, `getImageSize` and `getImageCandidates` are exported.
+- `useSearch(term, options)`: debounced search with `/wp/v2/search` over posts, pages, custom post types or terms.
+  `fetchSearch` for the server and `useDebouncedValue` are exported.
+- `useGraphQLQuery` and `useGraphQLMutation`: run any WPGraphQL query or mutation. `fetchGraphQLQuery` /
+  `prefetchGraphQLQuery` in `wp-react/server` share its query key. GraphQL errors are `WpGraphQLError`s, and requests
+  are cancelled when the query is.
+- `WpMedia` type: `media_details.sizes`, `mime_type`, `media_type`. New types `WpMediaSize`, `WpSearchResult`,
+  `WpBlock`.
+- `<WpMenu>`: `loadingFallback` and `errorFallback` props. Errors are classified (`no-route`, `not-found`, `error`),
+  the cause and fix are logged to the console, and 4xx responses are not retried. `describeMenuError` is exported.
+- Docs: `<WpMenu>` needs the WP-REST-API V2 Menus plugin or a provided snippet, because WordPress core has no public
+  menu endpoint.
 
 ### Changed
 
