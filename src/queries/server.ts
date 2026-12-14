@@ -1,5 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { WpRestClient } from '@api/WpRestClient';
+import { WpGraphQLClient } from '@api/WpGraphQLClient';
+import type { RequestDocument, Variables } from 'graphql-request';
 import type { WpConfig } from '@models/config';
 import type { WpPost } from '@models/post';
 import {
@@ -13,7 +15,12 @@ import {
   postQuery,
   postsQuery,
   rankMathSeoQuery,
+  graphqlQuery,
+  searchQuery,
+  type WpSearchType,
 } from './index';
+import type { WpPage } from './index';
+import type { WpSearchResult } from '@models/search';
 import type { WpSeo } from '@models/seo';
 
 type Params = Record<string, any> | undefined;
@@ -109,3 +116,34 @@ export const fetchRankMathSeo = (
   source: ClientSource,
   url: string
 ): Promise<WpSeo> => qc.fetchQuery(rankMathSeoQuery(toClient(source), url));
+
+/** Search results for a server-rendered search page, with the same key as `useSearch`. */
+export const fetchSearch = (
+  qc: QueryClient,
+  source: ClientSource,
+  term: string,
+  params?: { type?: WpSearchType; subtype?: string | string[] } & Record<string, any>
+): Promise<WpPage<WpSearchResult>> =>
+  qc.fetchQuery(searchQuery(toClient(source), term.trim(), params));
+
+/** A GraphQL client or a config to build one from. */
+export type GraphQLClientSource = WpGraphQLClient | WpConfig;
+
+const toGraphQLClient = (source: GraphQLClientSource): WpGraphQLClient =>
+  source instanceof WpGraphQLClient ? source : WpGraphQLClient.fromConfig(source);
+
+/** Runs a WPGraphQL query on the server and caches it under the key `useGraphQLQuery` uses. */
+export const fetchGraphQLQuery = <T = unknown>(
+  qc: QueryClient,
+  source: GraphQLClientSource,
+  query: RequestDocument,
+  variables?: Variables
+): Promise<T> => qc.fetchQuery(graphqlQuery<T>(toGraphQLClient(source), query, variables));
+
+/** Like `fetchGraphQLQuery`, without returning the data or throwing on failure. */
+export const prefetchGraphQLQuery = (
+  qc: QueryClient,
+  source: GraphQLClientSource,
+  query: RequestDocument,
+  variables?: Variables
+) => qc.prefetchQuery(graphqlQuery(toGraphQLClient(source), query, variables));

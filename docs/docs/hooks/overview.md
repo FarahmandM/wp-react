@@ -39,12 +39,14 @@ function App() {
 | [`useMedia`](/docs/hooks/use-media)           | Fetch media files                      |
 | [`useCategories`](/docs/hooks/use-categories) | Fetch post categories                  |
 | [`useUser`](/docs/hooks/use-user)             | Fetch user information                 |
+| [`useSearch`](/docs/hooks/use-search)         | Debounced site search                  |
 
 ### GraphQL Hooks
 
-| Hook                                               | Description               |
-| -------------------------------------------------- | ------------------------- |
-| [`useGraphQLPosts`](/docs/hooks/use-graphql-posts) | Fetch posts via WPGraphQL |
+| Hook                                               | Description                                        |
+| -------------------------------------------------- | -------------------------------------------------- |
+| [`useGraphQLQuery`](/docs/hooks/use-graphql-query) | Run any WPGraphQL query (and `useGraphQLMutation`) |
+| [`useGraphQLPosts`](/docs/hooks/use-graphql-posts) | Fetch posts via WPGraphQL                          |
 
 ### Authentication & Configuration
 
