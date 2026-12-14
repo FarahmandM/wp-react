@@ -11,6 +11,7 @@ import {
   onAuthTokenChange,
   refreshAuthToken,
   resolveRefreshUrl,
+  isTokenExpired,
   setAuthToken,
   setRefreshToken,
 } from '@utils/auth';
@@ -146,6 +147,23 @@ describe('URL helpers', () => {
     expect(resolveRefreshUrl({})).toBe('');
   });
 
+  test('resolveRefreshUrl uses the token endpoint with a refresh cookie (withCredentials)', () => {
+    const rest = 'https://s.test/wp-json';
+    expect(resolveRefreshUrl({ restUrl: rest, withCredentials: true })).toBe(
+      'https://s.test/wp-json/jwt-auth/v1/token'
+    );
+    expect(
+      resolveRefreshUrl({ restUrl: rest, withCredentials: true, authUrl: 'https://a.test/token' })
+    ).toBe('https://a.test/token');
+    expect(
+      resolveRefreshUrl({ restUrl: rest, withCredentials: true, authUrl: '/custom/v1/token' })
+    ).toBe('https://s.test/wp-json/custom/v1/token');
+    expect(
+      resolveRefreshUrl({ restUrl: rest, withCredentials: true, refreshUrl: 'https://r.test/x' })
+    ).toBe('https://r.test/x');
+    expect(resolveRefreshUrl({ withCredentials: true })).toBe('');
+  });
+
   test('isSameOrigin / joinUrl', () => {
     expect(isSameOrigin('https://a.test/x', 'https://a.test/y')).toBe(true);
     expect(isSameOrigin('https://a.test.evil.com/x', 'https://a.test')).toBe(false);
@@ -170,4 +188,16 @@ describe('slash trimming (no polynomial regex)', () => {
     expect(getRestRoot('https://s.test/wp-json/wp/v2///')).toBe('https://s.test/wp-json');
     expect(getRestRoot('/')).toBe('');
   });
+});
+
+test('isTokenExpired reads the JWT exp claim', () => {
+  const jwt = (payload: object) =>
+    `h.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.s`;
+  const now = Math.floor(Date.now() / 1000);
+  expect(isTokenExpired(jwt({ exp: now - 1 }))).toBe(true);
+  expect(isTokenExpired(jwt({ exp: now + 5 }))).toBe(true); // within the 10 s margin
+  expect(isTokenExpired(jwt({ exp: now + 3600 }))).toBe(false);
+  expect(isTokenExpired(jwt({ iat: now }))).toBe(false);
+  expect(isTokenExpired('not-a-jwt')).toBe(false);
+  expect(isTokenExpired('a.%%%.b')).toBe(false);
 });

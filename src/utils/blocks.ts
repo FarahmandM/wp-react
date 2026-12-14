@@ -108,9 +108,10 @@ export const parseBlocks = (content: string | null | undefined): WpBlock[] => {
     const parent = stack[stack.length - 1];
     if (parent) addHtml(parent, value);
     else {
+      // Like parse_blocks(): HTML between top-level blocks, whitespace included, is a freeform block.
       const last = output[output.length - 1];
       if (last && last.blockName === null) addHtml(last, value);
-      else if (value.trim()) {
+      else {
         const freeform = newBlock(null, {});
         addHtml(freeform, value);
         output.push(freeform);

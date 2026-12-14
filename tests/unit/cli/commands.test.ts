@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { mockHttp, requests } from '../../http';
+import { authHeader, mockHttp, requests } from '../../http';
 
 const answers: any[] = [];
 jest.mock('../../../src/cli/shared', () => ({
@@ -63,6 +63,31 @@ describe('check', () => {
     mockHttp((req) => (req.url.endsWith('/graphql') ? { status: 400 } : { status: 200 }));
     await checkEnv();
     expect(requests).toHaveLength(3);
+    expect(out.filter((l) => l.startsWith('✅'))).toHaveLength(3);
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  test('checks the JWT route with an empty POST, as WordPress answers GET with 404', async () => {
+    fs.writeFileSync(
+      '.env',
+      [
+        'REACT_APP_WP_REST_URL="https://s.test/wp-json"',
+        'REACT_APP_WP_GRAPHQL_URL="https://s.test/graphql"',
+        'REACT_APP_JWT_AUTH_URL="https://s.test/wp-json/jwt-auth/v1/token"',
+      ].join('\n')
+    );
+    // Like WordPress with the JWT plugin: the token route exists for POST only.
+    mockHttp((req) =>
+      req.url.endsWith('/token')
+        ? req.method === 'POST'
+          ? { status: 403, data: { code: '[jwt_auth] empty_username' } }
+          : { status: 404, data: { code: 'rest_no_route' } }
+        : { status: 200 }
+    );
+    await checkEnv();
+    const jwt = requests.find((r) => r.url.endsWith('/token'));
+    expect(jwt?.method).toBe('POST');
+    expect(authHeader(jwt!)).toBeUndefined();
     expect(out.filter((l) => l.startsWith('✅'))).toHaveLength(3);
     expect(process.exitCode).toBeUndefined();
   });

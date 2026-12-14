@@ -59,7 +59,7 @@ REACT_APP_JWT_AUTH_URL=https://YOUR_WP_WEBSITE/wp-json/jwt-auth/v1/token
 ### Step 2: Wrap your App with Providers
 
 In your main entry file (e.g., `App.tsx`), wrap your application with the providers.
-_Note: Because we have a `.env` file, we don't even need to pass the `config` prop! The provider will read the `.env` automatically._
+_Note: with Create React App or webpack, the provider reads the `.env` values itself, so no `config` prop is needed. With Vite or Next.js, pass them in `config` (see [which bundlers read `.env`](#which-bundlers-read-env))._
 
 ```tsx
 import React from 'react';
@@ -116,9 +116,9 @@ You might wonder: _"If I pass the `config` prop directly to `WpConfigProvider`, 
 
 - **For the React App:** No. If you hardcode the URLs in the `config` prop, your React app will work perfectly without a `.env` file.
 - **For the CLI Tool:** Yes. The `wp-react-cli` commands (`check`, `login`) rely entirely on the `.env` file to know which URLs to test.
-- **How they work together:** If you _do_ have a `.env` file, `WpConfigProvider` will automatically read it as a fallback. If you pass a `config` prop, it overrides the `.env` values.
+- **How they work together:** If you _do_ have a `.env` file and your bundler provides its `REACT_APP_*` values (see below), `WpConfigProvider` reads them as a fallback. If you pass a `config` prop, it overrides the `.env` values.
 
-**Option A: Zero-Config (Recommended)**
+**Option A: Zero-Config (Create React App, webpack)**
 Rely on the `.env` file. The CLI works out of the box, and your React app reads it automatically.
 
 ```tsx
@@ -313,7 +313,7 @@ const SearchBox = () => {
       {searchedTerm && !isFetching && !results.length && <p>No results.</p>}
       <ul>
         {results.map((r) => (
-          <li key={`${r.subtype}-${r.id}`}>
+          <li key={`${r.type}-${r.id}`}>
             <a href={new URL(r.url).pathname}>{r.title}</a>
           </li>
         ))}
@@ -601,7 +601,19 @@ REACT_APP_JWT_REFRESH_URL=https://YOUR_WP_WEBSITE.com/wp-json/jwt-auth/v1/token/
 REACT_APP_CACHE_TTL=300000
 ```
 
-`process.env` is only available with bundlers that provide it (Create React App, Next.js, webpack). With Vite, pass the values explicitly, e.g. `config={{ restUrl: import.meta.env.VITE_WP_REST_URL }}`.
+#### Which bundlers read `.env`
+
+`WpConfigProvider` reads `process.env.REACT_APP_WP_REST_URL` and the other variables above. Bundlers replace these
+expressions with your `.env` values at build time:
+
+| Bundler                     | Reads `REACT_APP_*` automatically | What to do                                                                                                                        |
+| --------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Create React App            | ✅                                | Nothing.                                                                                                                          |
+| webpack                     | ✅ with `DefinePlugin`            | Define `process.env.REACT_APP_WP_REST_URL` etc., or the whole `process.env`.                                                      |
+| Vite                        | ❌                                | Pass `config={{ restUrl: import.meta.env.VITE_WP_REST_URL }}`, or `define` the `process.env.REACT_APP_*` values in `vite.config`. |
+| Next.js (client components) | ❌                                | Only `NEXT_PUBLIC_*` variables reach the browser: `config={{ restUrl: process.env.NEXT_PUBLIC_WP_REST_URL }}`.                    |
+
+The CLI reads `.env` itself, whatever the bundler.
 
 ### `WpConfig` options
 
@@ -610,7 +622,7 @@ REACT_APP_CACHE_TTL=300000
 | `restUrl`         | env                                   | REST root, e.g. `https://example.com/wp-json` (a trailing `/wp/v2` is accepted). |
 | `graphqlUrl`      | env                                   | WPGraphQL endpoint.                                                              |
 | `authUrl`         | `<restUrl>/jwt-auth/v1/token`         | JWT login endpoint.                                                              |
-| `refreshUrl`      | `<restUrl>/jwt-auth/v1/token/refresh` | JWT refresh endpoint.                                                            |
+| `refreshUrl`      | `<restUrl>/jwt-auth/v1/token/refresh` | JWT refresh endpoint. With `withCredentials`, defaults to `authUrl` (see below). |
 | `tokenStorage`    | `'memory'`                            | `'memory'`, `'session'`, `'local'` or a custom `{ get, set, remove }`.           |
 | `withCredentials` | `false`                               | Send cookies (HttpOnly refresh-cookie setups).                                   |
 | `trustedOrigins`  | `[]`                                  | Extra origins allowed to receive the access token.                               |
@@ -628,12 +640,12 @@ REACT_APP_CACHE_TTL=300000
 
 By default tokens are kept **in memory only** (`tokenStorage: 'memory'`). An injected script cannot read them back from `localStorage`, but the user is logged out on reload. Pick one of:
 
-| Setup                                     | Config                    | Survives reload | Notes                                                                                                                                                                                                                                   |
-| ----------------------------------------- | ------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **HttpOnly refresh cookie (recommended)** | `withCredentials: true`   | ✅              | WordPress sets the refresh token as an `HttpOnly; Secure; SameSite` cookie (e.g. the _JWT Auth_ plugin by Useful Team). The access token stays in memory and is renewed on load. Needs CORS with credentials for your front-end origin. |
-| Memory only (default)                     | –                         | ❌              | Safest when you can't use cookies.                                                                                                                                                                                                      |
-| `sessionStorage`                          | `tokenStorage: 'session'` | ✅ (same tab)   | Readable by any script on the page.                                                                                                                                                                                                     |
-| `localStorage`                            | `tokenStorage: 'local'`   | ✅              | Readable by any script on the page: an XSS bug means a stolen session. Not recommended.                                                                                                                                                 |
+| Setup                                     | Config                    | Survives reload | Notes                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------- | ------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **HttpOnly refresh cookie (recommended)** | `withCredentials: true`   | ✅              | WordPress sets the refresh token as an `HttpOnly; Secure; SameSite` cookie (e.g. the _JWT Auth_ plugin by Useful Team). The access token stays in memory and is renewed on load and when it expires, from the token endpoint (`authUrl`). Needs CORS with credentials for your front-end origin (WordPress core's REST CORS allows it). |
+| Memory only (default)                     | –                         | ❌              | Safest when you can't use cookies.                                                                                                                                                                                                                                                                                                      |
+| `sessionStorage`                          | `tokenStorage: 'session'` | ✅ (same tab)   | Readable by any script on the page.                                                                                                                                                                                                                                                                                                     |
+| `localStorage`                            | `tokenStorage: 'local'`   | ✅              | Readable by any script on the page: an XSS bug means a stolen session. Not recommended.                                                                                                                                                                                                                                                 |
 
 ```tsx
 <WpConfigProvider config={{ restUrl: 'https://cms.example.com/wp-json', withCredentials: true }}>
@@ -643,7 +655,8 @@ By default tokens are kept **in memory only** (`tokenStorage: 'memory'`). An inj
 
 - The access token is only sent to the origins of `restUrl`, `graphqlUrl`, `authUrl` and `refreshUrl` (plus any `trustedOrigins`). Requests to any other host never get the `Authorization` header or cookies.
 - On a `401` the token is refreshed **once** (shared between concurrent requests) and the request retried once; if the refresh fails the session is cleared and `useAuth()` reports logged out.
-- `logout()` clears the tokens and the React Query cache, so private data is not left behind on shared devices.
+- `logout()`, or a session that ends because the refresh failed, clears the tokens and empties every query, also those on screen, then refetches them as a visitor. Private data is not left behind on shared devices. `login()` refetches what was loaded before, with the user's permissions.
+- GraphQL requests send cookies only to the same origin (WPGraphQL answers other origins with `Access-Control-Allow-Origin: *`, which browsers refuse for requests with cookies). They authenticate with the access token, which is refreshed first if it has expired.
 - `sanitizeHtml`, `<WpPost>` and `<WpImage>` strip scripts, event handlers and `javascript:` URLs. `<iframe>` is only kept for allowlisted https hosts (YouTube and Vimeo by default) and is always sandboxed. Configure it with `configureSanitizer({ allowedIframeHosts: [...] })`.
 - `<WpMenu>` and `<WpImage>` drop `javascript:`, `data:` and similar URLs (`safeUrl()` is exported too).
 - With server-side rendering there is no DOM, so `sanitizeHtml` **escapes** the HTML instead of rendering it. To render sanitized HTML on the server, pass a DOM: `configureSanitizer({ window: new JSDOM('').window })`.
@@ -654,7 +667,15 @@ By default tokens are kept **in memory only** (`tokenStorage: 'memory'`). An inj
 ### WordPress requirements
 
 - **Menus:** `<WpMenu>` needs the _WP-REST-API V2 Menus_ plugin or the snippet in [Menus need a menu endpoint](#menus-need-a-menu-endpoint).
-- **Login:** a JWT plugin exposing `POST /wp-json/jwt-auth/v1/token`. Automatic refresh additionally needs `/jwt-auth/v1/token/refresh`, which the classic _JWT Authentication for WP REST API_ plugin does **not** provide (with it, users simply log in again when the token expires).
+- **Login:** a JWT plugin exposing `POST /wp-json/jwt-auth/v1/token`. Tested with WordPress 7.2:
+
+  | Plugin                                            | Login | Refresh / survives reload                         | Authenticated GraphQL          |
+  | ------------------------------------------------- | ----- | ------------------------------------------------- | ------------------------------ |
+  | _JWT Authentication for WP REST API_ (Tmeister)   | ✅    | ❌ no refresh: users log in again when it expires | ✅                             |
+  | _JWT Auth_ (Useful Team), `withCredentials: true` | ✅    | ✅ HttpOnly refresh cookie                        | ❌ the plugin only checks REST |
+
+  Set `JWT_AUTH_SECRET_KEY` in `wp-config.php` for both.
+
 - Serve WordPress over **HTTPS** and restrict CORS to your front-end origin.
 
 ### Errors

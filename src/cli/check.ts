@@ -39,7 +39,12 @@ export async function checkEnv(): Promise<void> {
         return false;
       }
       try {
-        const res = await axios.get(url, { timeout: 10000, maxRedirects: 3 });
+        // The JWT token route only accepts POST: WordPress answers GET with 404 (`rest_no_route`)
+        // even when the plugin is active. An empty POST (no credentials) gets 400/403 instead.
+        const res =
+          k === 'REACT_APP_JWT_AUTH_URL'
+            ? await axios.post(url, {}, { timeout: 10000, maxRedirects: 0 })
+            : await axios.get(url, { timeout: 10000, maxRedirects: 3 });
         console.log(`✅ ${k} reachable (Status: ${res.status})`);
         return true;
       } catch (error: any) {

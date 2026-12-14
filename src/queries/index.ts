@@ -9,6 +9,8 @@ import type { WpUser } from '@models/user';
 import type { WpSeo } from '@models/seo';
 import type { WpSearchResult } from '@models/search';
 import { parseHeadHtml } from '@utils/seo';
+import { decodeEntities } from '@utils/entities';
+import { toPlainText } from '@utils/formatters';
 
 /** A page of a collection, with WordPress's pagination totals. */
 export interface WpPage<T> {
@@ -250,7 +252,12 @@ export const searchQuery = (
       if (!SEARCH_TYPES.includes(type)) throw new Error(`wp-react: invalid search type "${type}"`);
       subtypes?.forEach((s) => s === 'any' || assertRestPath(s, 'restBase'));
       const res = await client.getWithMeta<WpSearchResult[]>('/wp/v2/search', query);
-      return { items: res.data, totalItems: res.total, totalPages: res.totalPages };
+      // WordPress sends titles as HTML (`Tom &#038; Jerry&#8217;s`); return plain text.
+      const items = (Array.isArray(res.data) ? res.data : []).map((item) => ({
+        ...item,
+        title: typeof item.title === 'string' ? decodeEntities(toPlainText(item.title)) : '',
+      }));
+      return { items, totalItems: res.total, totalPages: res.totalPages };
     },
   };
 };

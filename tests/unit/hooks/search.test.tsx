@@ -140,3 +140,28 @@ test('useSearch can be disabled', async () => {
   expect(requests).toHaveLength(0);
   expect(result.current.isLoading).toBe(false);
 });
+
+test('useSearch returns titles as plain text, as WordPress sends HTML', async () => {
+  mockHttp(() => ({
+    status: 200,
+    // Real responses from WordPress 7.2: a post, and a term (no subtype, type = taxonomy).
+    data: [
+      {
+        id: 32,
+        title: 'Tom &#038; Jerry&#8217;s &#8220;quotes&#8221; <b>bold</b>',
+        url: 'https://site.test/tom-jerry/',
+        type: 'post',
+        subtype: 'post',
+      },
+      { id: 4, title: 'Sci-Fi', url: 'https://site.test/genre/sci-fi/', type: 'genre' },
+    ],
+    headers: { 'x-wp-total': '2', 'x-wp-totalpages': '1' },
+  }));
+  const { result } = renderHook(() => useSearch('tom', { debounce: 0 }), {
+    wrapper: createWrapper(),
+  });
+  await waitFor(() => expect(result.current.results).toHaveLength(2));
+  expect(result.current.results[0].title).toBe('Tom & Jerry’s “quotes” bold');
+  expect(result.current.results[1]).toMatchObject({ title: 'Sci-Fi', type: 'genre' });
+  expect(result.current.results[1].subtype).toBeUndefined();
+});

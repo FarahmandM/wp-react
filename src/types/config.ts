@@ -7,7 +7,11 @@ export interface WpConfig {
   graphqlUrl?: string;
   /** JWT login endpoint. Defaults to `<restUrl>/jwt-auth/v1/token`. */
   authUrl?: string;
-  /** JWT refresh endpoint. Defaults to `<restUrl>/jwt-auth/v1/token/refresh`. */
+  /**
+   * JWT refresh endpoint. Defaults to `<restUrl>/jwt-auth/v1/token/refresh`, or with
+   * `withCredentials` (HttpOnly refresh cookie) to the token endpoint (`authUrl`), where the
+   * JWT Auth plugin issues new access tokens for the cookie.
+   */
   refreshUrl?: string;
   /** Default React Query stale time in ms. */
   cacheTtl?: number;

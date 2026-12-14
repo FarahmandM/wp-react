@@ -1,4 +1,5 @@
 import { renderHook, act, waitFor } from '@testing-library/react';
+import { useQuery } from '@tanstack/react-query';
 import { mockHttp, requests, authHeader } from '../http';
 import { useAuth } from '@hooks/useAuth';
 import { createWrapper, createTestQueryClient, REST } from '../testUtils';
@@ -88,6 +89,47 @@ test('logout clears tokens, user and cached queries', async () => {
   expect(result.current.user).toBeNull();
   expect(getAuthToken()).toBeNull();
   expect(queryClient.getQueryData(['private'])).toBeUndefined();
+});
+
+/** A mounted query whose answer depends on the token, like drafts or private posts. */
+const useAuthAndDrafts = () => {
+  const auth = useAuth();
+  const drafts = useQuery({
+    queryKey: ['drafts'],
+    queryFn: async () => (getAuthToken() ? ['secret draft'] : []),
+  });
+  return { auth, drafts };
+};
+
+test('logout empties queries on screen and refetches them without the token', async () => {
+  server();
+  const queryClient = createTestQueryClient();
+  const { result } = renderHook(useAuthAndDrafts, { wrapper: createWrapper({}, queryClient) });
+  await waitFor(() => expect(result.current.drafts.data).toEqual([]));
+
+  await act(async () => {
+    await result.current.auth.login({ username: 'test', password: 'right' });
+  });
+  // Login refetches what was loaded anonymously.
+  await waitFor(() => expect(result.current.drafts.data).toEqual(['secret draft']));
+
+  act(() => result.current.auth.logout());
+  expect(result.current.drafts.data).not.toEqual(['secret draft']);
+  await waitFor(() => expect(result.current.drafts.data).toEqual([]));
+});
+
+test('a session that ends outside logout (failed refresh) also drops private data', async () => {
+  server();
+  const queryClient = createTestQueryClient();
+  const { result } = renderHook(useAuthAndDrafts, { wrapper: createWrapper({}, queryClient) });
+  await act(async () => {
+    await result.current.auth.login({ username: 'test', password: 'right' });
+  });
+  await waitFor(() => expect(result.current.drafts.data).toEqual(['secret draft']));
+
+  act(() => clearTokens()); // what a failed refresh does
+  await waitFor(() => expect(result.current.auth.user).toBeNull());
+  await waitFor(() => expect(result.current.drafts.data).toEqual([]));
 });
 
 test('restores the session on mount when a token exists', async () => {

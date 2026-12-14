@@ -28,16 +28,20 @@ npm install wp-react
 ### Basic Usage
 
 ```tsx
-import { WpConfigProvider, usePosts } from 'wp-react';
+import { ReactQueryProvider, WpConfigProvider, usePosts } from 'wp-react';
 
 function App() {
   return (
-    <WpConfigProvider
-      restUrl="https://YOUR_WP_WEBSITE/wp-json"
-      graphqlUrl="https://YOUR_WP_WEBSITE/graphql"
-    >
-      <PostList />
-    </WpConfigProvider>
+    <ReactQueryProvider>
+      <WpConfigProvider
+        config={{
+          restUrl: 'https://YOUR_WP_WEBSITE/wp-json',
+          graphqlUrl: 'https://YOUR_WP_WEBSITE/graphql',
+        }}
+      >
+        <PostList />
+      </WpConfigProvider>
+    </ReactQueryProvider>
   );
 }
 
@@ -70,7 +74,7 @@ function PostList() {
 wp-react uses environment variables for configuration. Use the CLI to set them up:
 
 ```bash
-npx wp-react-cli init
+npx -p wp-react wp-react-cli init
 ```
 
 This creates a `.env` file with:
@@ -81,6 +85,11 @@ REACT_APP_WP_GRAPHQL_URL="https://YOUR_WP_WEBSITE/graphql"
 REACT_APP_JWT_AUTH_URL="https://YOUR_WP_WEBSITE/wp-json/jwt-auth/v1/token"
 REACT_APP_CACHE_TTL="300000"
 ```
+
+`WpConfigProvider` reads these values when your bundler replaces `process.env.REACT_APP_*` at build time: Create React
+App does, and webpack with `DefinePlugin`. With Vite or Next.js, pass them in `config`, e.g.
+`restUrl: import.meta.env.VITE_WP_REST_URL` or `restUrl: process.env.NEXT_PUBLIC_WP_REST_URL`. The CLI always reads
+`.env` itself.
 
 See the [CLI Reference](/docs/cli) for more details.
 
