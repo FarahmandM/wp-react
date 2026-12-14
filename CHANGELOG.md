@@ -13,12 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `<WpBlocks>`: renders Gutenberg content block by block, with your React components for chosen blocks (at any
   depth) and sanitized HTML for the rest. Reads a post's `blocks` REST field (snippet in the docs), `content.raw`, or
-  falls back to `content.rendered`. `parseBlocks`, `normalizeBlocks`, `blockToHtml` and `getPostBlocks` are exported.
+  falls back to `content.rendered`. `parseBlocks`, `normalizeBlocks`, `blockToHtml` and `getPostBlocks` are exported;
+  `parseBlocks` returns exactly what WordPress's `parse_blocks()` returns (checked against WordPress 7.2).
 - `<WpImage>`: `srcset`, `sizes`, `width` and `height` from the image sizes WordPress generates (cropped sizes left
   out), lazy loading, and `size`, `maxWidth`, `priority`, `alt`, `caption` and `imgClassName` props.
   `getImageSrcSet`, `getImageSize` and `getImageCandidates` are exported.
 - `useSearch(term, options)`: debounced search with `/wp/v2/search` over posts, pages, custom post types or terms.
-  `fetchSearch` for the server and `useDebouncedValue` are exported.
+  Titles are returned as plain text (WordPress sends HTML). `fetchSearch` for the server and `useDebouncedValue` are
+  exported.
 - `useGraphQLQuery` and `useGraphQLMutation`: run any WPGraphQL query or mutation. `fetchGraphQLQuery` /
   `prefetchGraphQLQuery` in `wp-react/server` share its query key. GraphQL errors are `WpGraphQLError`s, and requests
   are cancelled when the query is.
@@ -28,6 +30,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the cause and fix are logged to the console, and 4xx responses are not retried. `describeMenuError` is exported.
 - Docs: `<WpMenu>` needs the WP-REST-API V2 Menus plugin or a provided snippet, because WordPress core has no public
   menu endpoint.
+
+### Fixed
+
+These were found by testing every hook, component and CLI command against a real WordPress 7.2 site (with WPGraphQL,
+both common JWT plugins and the menu plugin).
+
+- `.env` values never reached browser apps: `WpConfigProvider` checked `typeof process`, which bundlers do not define
+  in the browser, so `REACT_APP_*` variables were always empty. They are now read as `process.env.REACT_APP_…`
+  expressions that Create React App, webpack `DefinePlugin` and Vite `define` replace. The same applied to
+  `NODE_ENV`, so React Query devtools now turn on in development.
+- `wp-react-cli check` reported the JWT endpoint as missing (404) on correctly configured sites, because WordPress
+  answers `GET` on the POST-only token route with 404. It now sends an empty `POST`, without credentials.
+- `logout()` left private data (drafts, private posts) on screen until the components remounted, and "load more"
+  restarted from page 1 afterwards. Queries are now emptied and refetched as a visitor, also when a session ends
+  because the token refresh failed. `login()` now refetches data loaded before the login.
+- With `withCredentials: true` (HttpOnly refresh cookie, e.g. the JWT Auth plugin), refreshing used
+  `/jwt-auth/v1/token/refresh`, which only renews the cookie and returns no access token, so sessions were not
+  restored on reload and users were logged out when the token expired. Without an explicit `refreshUrl`, the token
+  endpoint (`authUrl`) is now used.
+- With `withCredentials: true`, every GraphQL request failed in the browser: WPGraphQL answers with
+  `Access-Control-Allow-Origin: *`, which browsers refuse for requests with cookies. GraphQL requests now send cookies
+  to the same origin only (they authenticate with the access token), and an expired access token is refreshed before
+  a GraphQL request, because WPGraphQL ignores it instead of answering 401.
+- Docs: the docs site's examples passed `restUrl` / `graphqlUrl` as `WpConfigProvider` props (they belong in
+  `config`) and left out `ReactQueryProvider`, so they did not run.
 
 ### Changed
 

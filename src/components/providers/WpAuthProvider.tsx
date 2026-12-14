@@ -84,6 +84,21 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
     };
   }, []);
 
+  // Whether data in the cache may have been fetched with a token.
+  const hadSession = useRef(false);
+
+  /**
+   * Drops data the session could see (drafts, private posts, user details). Queries on screen
+   * are emptied at once and refetched without the token; `clear()` alone would leave components
+   * showing the old data.
+   */
+  const dropPrivateData = useCallback(() => {
+    hadSession.current = false;
+    if (!queryClient) return;
+    queryClient.getMutationCache().clear();
+    void queryClient.resetQueries();
+  }, [queryClient]);
+
   const fetchCurrentUser = useCallback(async (): Promise<WpUser | null> => {
     try {
       const me = await client.get<WpUserMe>('/wp/v2/users/me', { context: 'edit' });
@@ -109,6 +124,7 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
     setIsLoading(true);
     fetchCurrentUser().then((me) => {
       if (cancelled) return;
+      if (me) hadSession.current = true;
       setUser(me);
       setIsLoading(false);
     });
@@ -127,8 +143,10 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
           if (!token) return null;
           return current ? { ...current, token } : current;
         });
+        // The session ended outside `logout()` (failed refresh, another provider).
+        if (!token && hadSession.current) dropPrivateData();
       }),
-    []
+    [dropPrivateData]
   );
 
   const login = useCallback(
@@ -152,6 +170,9 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
         setAuthToken(token);
 
         const me = await fetchCurrentUser();
+        hadSession.current = true;
+        // Refetch what was loaded before login, now with the user's permissions.
+        void queryClient?.invalidateQueries();
         if (!mounted.current) return;
         setUser(
           me ?? {
@@ -175,16 +196,17 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
         if (mounted.current) setIsLoading(false);
       }
     },
-    [client, config.authUrl, fetchCurrentUser]
+    [client, config.authUrl, fetchCurrentUser, queryClient]
   );
 
   const logout = useCallback(() => {
+    hadSession.current = false;
     clearTokens();
     setUser(null);
     setError(undefined);
     // Drop cached private data (drafts, user details) so the next user cannot see it.
-    queryClient?.clear();
-  }, [queryClient]);
+    dropPrivateData();
+  }, [dropPrivateData]);
 
   const refreshToken = useCallback(async (): Promise<string | null> => {
     try {

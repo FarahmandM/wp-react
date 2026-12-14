@@ -130,7 +130,7 @@ $ npx -p wp-react wp-react-cli check
 
 ✅ REACT_APP_WP_REST_URL reachable (Status: 200)
 ✅ REACT_APP_WP_GRAPHQL_URL reachable (Status: 200)
-✅ REACT_APP_JWT_AUTH_URL reachable (Server responded with 401 - Auth required)
+✅ REACT_APP_JWT_AUTH_URL reachable (Server responded with 403)
 ```
 
 #### Status Codes Explained

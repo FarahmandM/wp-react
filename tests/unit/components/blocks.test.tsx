@@ -15,7 +15,15 @@ const CONTENT = [
 
 describe('parseBlocks', () => {
   test('parses blocks, attributes, nesting and void blocks', () => {
-    const blocks = parseBlocks(CONTENT);
+    const all = parseBlocks(CONTENT);
+    // Like parse_blocks(), the whitespace between blocks is kept as freeform blocks.
+    expect(all.filter((b) => b.blockName === null).map((b) => b.innerHTML)).toEqual([
+      '\n\n',
+      '\n\n',
+      '\n\n',
+      '\n\n',
+    ]);
+    const blocks = all.filter((b) => b.blockName);
     expect(blocks.map((b) => b.blockName)).toEqual([
       'core/heading',
       'core/paragraph',
@@ -32,7 +40,8 @@ describe('parseBlocks', () => {
 
   test('keeps classic HTML as freeform blocks and ordinary comments as HTML', () => {
     const blocks = parseBlocks('<p>Classic</p><!-- more --><!-- wp:separator /--> \n ');
-    expect(blocks).toHaveLength(2);
+    expect(blocks.map((b) => b.blockName)).toEqual([null, 'core/separator', null]);
+    expect(blocks[2].innerHTML).toBe(' \n ');
     expect(blocks[0]).toMatchObject({ blockName: null, innerHTML: '<p>Classic</p><!-- more -->' });
     expect(parseBlocks('')).toEqual([]);
     expect(parseBlocks(null)).toEqual([]);
@@ -203,4 +212,13 @@ describe('<WpBlocks>', () => {
         .textContent
     ).toBe('1');
   });
+});
+
+test('parseBlocks returns exactly what WordPress parse_blocks() returns', () => {
+  // Captured from WordPress 7.2: post_content, and parse_blocks() of it via the `blocks` REST field.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const fixture = require('../../fixtures/parse-blocks-wp-7.2.json');
+  // PHP encodes empty attributes as `[]`; normalizeBlocks (used for the REST field) makes them `{}`.
+  expect(fixture.parsed[0].attrs).toEqual([]);
+  expect(parseBlocks(fixture.content)).toEqual(normalizeBlocks(fixture.parsed));
 });

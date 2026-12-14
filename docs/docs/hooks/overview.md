@@ -11,18 +11,22 @@ wp-react provides a comprehensive set of React hooks for interacting with WordPr
 Before using any hooks, wrap your app with `WpConfigProvider` (and optionally `WpAuthProvider` for authenticated features):
 
 ```tsx
-import { WpConfigProvider, WpAuthProvider } from 'wp-react';
+import { ReactQueryProvider, WpConfigProvider, WpAuthProvider } from 'wp-react';
 
 function App() {
   return (
-    <WpConfigProvider
-      restUrl="https://YOUR_WP_WEBSITE/wp-json"
-      graphqlUrl="https://YOUR_WP_WEBSITE/graphql"
-    >
-      <WpAuthProvider>
-        <YourApp />
-      </WpAuthProvider>
-    </WpConfigProvider>
+    <ReactQueryProvider>
+      <WpConfigProvider
+        config={{
+          restUrl: 'https://YOUR_WP_WEBSITE/wp-json',
+          graphqlUrl: 'https://YOUR_WP_WEBSITE/graphql',
+        }}
+      >
+        <WpAuthProvider>
+          <YourApp />
+        </WpAuthProvider>
+      </WpConfigProvider>
+    </ReactQueryProvider>
   );
 }
 ```

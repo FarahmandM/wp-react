@@ -124,6 +124,27 @@ export interface RefreshOptions {
 const pendingRefreshes = new Map<string, Promise<string | null>>();
 
 /**
+ * True if `token` is a JWT whose `exp` time has passed (or passes within `marginSeconds`).
+ * The signature is not checked: this only avoids sending a token WordPress will reject.
+ * Tokens that are not JWTs, or have no `exp`, never count as expired.
+ */
+export const isTokenExpired = (token: string, marginSeconds = 10): boolean => {
+  const payload = token.split('.')[1];
+  if (!payload) return false;
+  try {
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const json =
+      typeof atob === 'function'
+        ? atob(base64)
+        : (globalThis as any).Buffer.from(base64, 'base64').toString('binary');
+    const exp: unknown = JSON.parse(json)?.exp;
+    return typeof exp === 'number' && exp * 1000 <= Date.now() + marginSeconds * 1000;
+  } catch {
+    return false;
+  }
+};
+
+/**
  * Exchange the refresh token for a new access token.
  *
  * Concurrent calls share one request. `refreshUrl` must be the absolute URL of the
@@ -233,11 +254,28 @@ export const getRestRoot = (restUrl: string): string => {
   return trimmed.endsWith('/wp/v2') ? trimmed.slice(0, -'/wp/v2'.length) : trimmed;
 };
 
-/** Resolves the refresh endpoint: explicit `refreshUrl`, else `<rest root>/jwt-auth/v1/token/refresh`. */
-export const resolveRefreshUrl = (config: { refreshUrl?: string; restUrl?: string }): string => {
+/**
+ * Resolves the refresh endpoint: the explicit `refreshUrl`; else, with `withCredentials`
+ * (HttpOnly refresh cookie), the token endpoint (`authUrl` or `<rest root>/jwt-auth/v1/token`);
+ * else `<rest root>/jwt-auth/v1/token/refresh`.
+ *
+ * With a refresh cookie, WordPress JWT plugins issue a new access token from the token endpoint
+ * (e.g. the JWT Auth plugin, whose `/token/refresh` only renews the cookie and returns no token).
+ */
+export const resolveRefreshUrl = (config: {
+  refreshUrl?: string;
+  restUrl?: string;
+  authUrl?: string;
+  withCredentials?: boolean;
+}): string => {
   if (config.refreshUrl) return config.refreshUrl;
-  if (config.restUrl) return joinUrl(getRestRoot(config.restUrl), '/jwt-auth/v1/token/refresh');
-  return '';
+  const root = config.restUrl ? getRestRoot(config.restUrl) : '';
+  if (config.withCredentials) {
+    if (config.authUrl && isAbsoluteHttpUrl(config.authUrl)) return config.authUrl;
+    if (!root) return '';
+    return joinUrl(root, config.authUrl || '/jwt-auth/v1/token');
+  }
+  return root ? joinUrl(root, '/jwt-auth/v1/token/refresh') : '';
 };
 
 /* -------------------------------------------------------------------------- */

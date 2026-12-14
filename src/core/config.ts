@@ -1,18 +1,40 @@
 import { WpConfig } from '@models/config';
-import { getEnvVar } from '@utils/env';
+import { readEnv } from '@utils/env';
+
+declare const process: { env: Record<string, string | undefined> };
 
 const parseTtl = (value: string | undefined): number => {
   const parsed = Number.parseInt(value ?? '', 10);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 300000;
 };
 
-/** Defaults read from `REACT_APP_*` environment variables. */
+/**
+ * Defaults read from `REACT_APP_*` environment variables. Each is written out in full
+ * (`process.env.REACT_APP_…`) so bundlers that replace these expressions at build time
+ * (Create React App, webpack DefinePlugin, Vite `define`) provide the values in the browser.
+ */
 export const getEnvConfig = (): WpConfig => ({
-  restUrl: getEnvVar('REACT_APP_WP_REST_URL') || '',
-  graphqlUrl: getEnvVar('REACT_APP_WP_GRAPHQL_URL') || '',
-  authUrl: getEnvVar('REACT_APP_JWT_AUTH_URL') || '',
-  refreshUrl: getEnvVar('REACT_APP_JWT_REFRESH_URL') || '',
-  cacheTtl: parseTtl(getEnvVar('REACT_APP_CACHE_TTL')),
+  restUrl:
+    readEnv(() => {
+      return process.env.REACT_APP_WP_REST_URL;
+    }) || '',
+  graphqlUrl:
+    readEnv(() => {
+      return process.env.REACT_APP_WP_GRAPHQL_URL;
+    }) || '',
+  authUrl:
+    readEnv(() => {
+      return process.env.REACT_APP_JWT_AUTH_URL;
+    }) || '',
+  refreshUrl:
+    readEnv(() => {
+      return process.env.REACT_APP_JWT_REFRESH_URL;
+    }) || '',
+  cacheTtl: parseTtl(
+    readEnv(() => {
+      return process.env.REACT_APP_CACHE_TTL;
+    })
+  ),
 });
 
 let config: WpConfig = getEnvConfig();

@@ -77,16 +77,20 @@ query AllPosts {
 Make sure you've configured the GraphQL URL in your provider:
 
 ```tsx
-import { WpConfigProvider } from 'wp-react';
+import { ReactQueryProvider, WpConfigProvider } from 'wp-react';
 
 function App() {
   return (
-    <WpConfigProvider
-      restUrl="https://YOUR_WP_WEBSITE/wp-json"
-      graphqlUrl="https://YOUR_WP_WEBSITE/graphql"
-    >
-      <YourApp />
-    </WpConfigProvider>
+    <ReactQueryProvider>
+      <WpConfigProvider
+        config={{
+          restUrl: 'https://YOUR_WP_WEBSITE/wp-json',
+          graphqlUrl: 'https://YOUR_WP_WEBSITE/graphql',
+        }}
+      >
+        <YourApp />
+      </WpConfigProvider>
+    </ReactQueryProvider>
   );
 }
 ```

@@ -35,8 +35,8 @@ function SearchBox() {
       )}
       <ul>
         {results.map((r) => (
-          <li key={`${r.subtype}-${r.id}`}>
-            <a href={new URL(r.url).pathname}>{r.title}</a> <small>{r.subtype}</small>
+          <li key={`${r.type}-${r.id}`}>
+            <a href={new URL(r.url).pathname}>{r.title}</a> <small>{r.subtype ?? r.type}</small>
           </li>
         ))}
       </ul>
@@ -46,7 +46,11 @@ function SearchBox() {
 }
 ```
 
-`title` is plain text, so React escapes it. `url` is the WordPress permalink; map it to your own routes.
+`title` is plain text: WordPress sends it as HTML (`Tom &#038; Jerry`), and wp-react removes the markup and decodes
+the entities. `url` is the WordPress permalink; map it to your own routes.
+
+Post results have `type: 'post'` and the post type in `subtype` (`post`, `page`, …). Term results (`type: 'term'`)
+have the taxonomy in `type` (`category`, `post_tag`, `genre`, …) and no `subtype`.
 
 ## Options
 
@@ -63,17 +67,17 @@ function SearchBox() {
 
 ## Return value
 
-| Property       | Description                                                  |
-| -------------- | ------------------------------------------------------------ |
-| `results`      | `WpSearchResult[]`: `id`, `title`, `url`, `type`, `subtype`. |
-| `totalItems`   | Number of matches (from the `X-WP-Total` header).            |
-| `totalPages`   | Number of pages.                                             |
-| `searchedTerm` | The trimmed term the shown results are for; empty when none. |
-| `isDebouncing` | Waiting for the user to stop typing.                         |
-| `isLoading`    | The first request for a term, with nothing to show yet.      |
-| `isFetching`   | Any request, also while previous results are still shown.    |
-| `error`        | The request error, if any.                                   |
-| `refetch`      | Search again.                                                |
+| Property       | Description                                                                            |
+| -------------- | -------------------------------------------------------------------------------------- |
+| `results`      | `WpSearchResult[]`: `id`, `title` (plain text), `url`, `type`, `subtype` (posts only). |
+| `totalItems`   | Number of matches (from the `X-WP-Total` header).                                      |
+| `totalPages`   | Number of pages.                                                                       |
+| `searchedTerm` | The trimmed term the shown results are for; empty when none.                           |
+| `isDebouncing` | Waiting for the user to stop typing.                                                   |
+| `isLoading`    | The first request for a term, with nothing to show yet.                                |
+| `isFetching`   | Any request, also while previous results are still shown.                              |
+| `error`        | The request error, if any.                                                             |
+| `refetch`      | Search again.                                                                          |
 
 ## On the server
 

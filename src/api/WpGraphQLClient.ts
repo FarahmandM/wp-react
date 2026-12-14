@@ -5,6 +5,7 @@ import {
   type ApplicationPassword,
   getAuthToken,
   getOrigin,
+  isTokenExpired,
   refreshAuthToken,
   resolveRefreshUrl,
 } from '@utils/auth';
@@ -19,7 +20,12 @@ export interface WpGraphQLConfig {
   autoRefreshToken?: boolean;
   /** Absolute JWT refresh endpoint. */
   refreshUrl?: string;
-  /** Send cookies with requests. */
+  /**
+   * Send cookies with the token refresh request (HttpOnly refresh cookie). GraphQL requests
+   * themselves authenticate with the access token and send cookies to the same origin only:
+   * WPGraphQL answers other origins with `Access-Control-Allow-Origin: *`, which browsers
+   * refuse for requests with cookies.
+   */
   withCredentials?: boolean;
   /** Request timeout in ms. Default 10000. */
   timeout?: number;
@@ -122,7 +128,7 @@ export class WpGraphQLClient {
     }
     this.client = new GraphQLClient(this.config.endpoint, {
       headers: this.config.headers,
-      credentials: this.config.withCredentials ? 'include' : 'same-origin',
+      credentials: 'same-origin',
       ...(this.config.fetch ? { fetch: this.config.fetch } : {}),
     });
   }
@@ -156,23 +162,34 @@ export class WpGraphQLClient {
     return value ? { Authorization: `Bearer ${value}` } : {};
   }
 
+  private get canRefresh(): boolean {
+    return (
+      !this.basicAuth &&
+      !!this.config.useStoredToken &&
+      !!this.config.autoRefreshToken &&
+      !!this.config.refreshUrl
+    );
+  }
+
   private async withRefresh<T>(send: (headers: Record<string, string>) => Promise<T>): Promise<T> {
     this.assertEndpoint();
+    // WPGraphQL ignores an expired token and answers as for a visitor (no 401), so refresh an
+    // expired token before sending it. A failed refresh clears the tokens: send without one.
+    const stored = this.config.useStoredToken ? getAuthToken() : null;
+    if (stored && this.canRefresh && isTokenExpired(stored)) {
+      await refreshAuthToken(this.config.refreshUrl!, {
+        withCredentials: this.config.withCredentials,
+      }).catch(() => null);
+    }
     try {
       return await send(this.authHeaders());
     } catch (error) {
-      if (
-        this.basicAuth ||
-        !this.config.useStoredToken ||
-        !this.config.autoRefreshToken ||
-        statusOf(error) !== 401 ||
-        !this.config.refreshUrl
-      ) {
+      if (!this.canRefresh || statusOf(error) !== 401) {
         throw error;
       }
       let token: string | null;
       try {
-        token = await refreshAuthToken(this.config.refreshUrl, {
+        token = await refreshAuthToken(this.config.refreshUrl!, {
           withCredentials: this.config.withCredentials,
         });
       } catch {

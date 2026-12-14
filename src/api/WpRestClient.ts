@@ -179,7 +179,13 @@ export class WpRestClient {
   }
 
   private get refreshUrl(): string {
-    return this.options.refreshUrl || resolveRefreshUrl({ restUrl: this.options.baseURL });
+    return (
+      this.options.refreshUrl ||
+      resolveRefreshUrl({
+        restUrl: this.options.baseURL,
+        withCredentials: this.options.withCredentials,
+      })
+    );
   }
 
   private setupInterceptors() {

@@ -5,7 +5,9 @@ import {
   HydrationBoundary,
   DehydratedState,
 } from '@tanstack/react-query';
-import { getEnvVar } from '@utils/env';
+import { readEnv } from '@utils/env';
+
+declare const process: { env: Record<string, string | undefined> };
 import { getConfig } from '@core/config';
 
 // Loaded only when enabled, so the devtools never end up in a production bundle's main chunk.
@@ -48,7 +50,9 @@ export const createWpQueryClient = (): QueryClient =>
 export const ReactQueryProvider = ({
   children,
   dehydratedState,
-  enableDevtools = getEnvVar('NODE_ENV') === 'development',
+  enableDevtools = readEnv(() => {
+    return process.env.NODE_ENV;
+  }) === 'development',
   client,
 }: ReactQueryProviderProps) => {
   const [queryClient] = useState(() => client ?? createWpQueryClient());
