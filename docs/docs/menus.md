@@ -23,14 +23,49 @@ login. `<WpMenu>` reads `/wp-json/menus/v1/locations/<location>`, which you prov
 
 Install and activate the free **WP-REST-API V2 Menus** plugin. `/wp-json/menus/v1/locations` then lists your locations.
 
-### Option 2: snippet
+### Option 2: your own small plugin
 
-Add this to your theme's `functions.php`, or with the Code Snippets plugin. It registers the same route, public and
-read-only, with the response shape `<WpMenu>` expects.
+This plugin needs nothing else. Save it as `wp-content/plugins/wp-react-menus/wp-react-menus.php` and activate
+**wp-react menus** in Plugins. It does two things:
+
+1. Registers menu locations. Headless sites often run a theme that has none (block themes have none at all).
+2. Registers the same route as the plugin in option 1, public and read-only, with the response shape `<WpMenu>`
+   expects. `/wp-json/menus/v1/locations` lists your location keys.
+
+If your theme already has the locations you need, delete step 1. To use your theme's `functions.php` or the Code
+Snippets plugin instead, copy only the two `add_action` calls.
 
 ```php
-// functions.php (or a "Code Snippets" snippet): a public, read-only menu endpoint for wp-react.
+<?php
+/**
+ * Plugin Name: wp-react menus
+ * Description: Menu locations and a public, read-only menu endpoint for wp-react's <WpMenu>.
+ * Version:     1.0.0
+ * Requires PHP: 7.4
+ */
+
+defined('ABSPATH') || exit;
+
+// 1. Menu locations. Skip this if your theme already registers the ones you need.
+add_action('after_setup_theme', function () {
+    register_nav_menus([
+        'primary' => 'Primary menu',
+        'footer'  => 'Footer menu',
+    ]);
+});
+
+// 2. The endpoint <WpMenu> reads.
 add_action('rest_api_init', function () {
+    // GET /wp-json/menus/v1/locations: location keys and their labels.
+    register_rest_route('menus/v1', '/locations', [
+        'methods'             => 'GET',
+        'permission_callback' => '__return_true',
+        'callback'            => function () {
+            return get_registered_nav_menus();
+        },
+    ]);
+
+    // GET /wp-json/menus/v1/locations/<location>: the menu assigned to a location.
     register_rest_route('menus/v1', '/locations/(?P<location>[a-zA-Z0-9_-]+)', [
         'methods'             => 'GET',
         'permission_callback' => '__return_true', // menus are public on the site anyway
@@ -63,8 +98,8 @@ add_action('rest_api_init', function () {
 ## Location keys
 
 The `location` prop is the key from your theme's `register_nav_menus()`, for example `primary` or `menu-1`. Assign a
-menu to it in **Appearance → Menus → Manage Locations**. Block themes (Twenty Twenty-Three and later) keep menus in
-the Navigation block and have no classic locations.
+menu to it in **Appearance → Menus → Manage Locations**. Block themes (Twenty Twenty-Three and later) have no locations
+of their own; once the plugin above registers them, the Menus screen appears there too.
 
 ## Errors
 
@@ -73,7 +108,7 @@ Requests that fail with a 4xx status are not retried.
 
 | `reason`    | Cause                                                                               |
 | ----------- | ----------------------------------------------------------------------------------- |
-| `no-route`  | WordPress answered `rest_no_route`: the plugin or snippet above is missing.         |
+| `no-route`  | WordPress answered `rest_no_route`: the plugin from option 1 or 2 is missing.       |
 | `not-found` | The endpoint exists but no menu is assigned to this location (or the key is wrong). |
 | `error`     | Anything else: network, server error, permissions.                                  |
 
