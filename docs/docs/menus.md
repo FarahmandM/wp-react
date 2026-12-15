@@ -95,6 +95,12 @@ add_action('rest_api_init', function () {
 });
 ```
 
+::: warning Use at your own risk
+This code is an example, provided as-is under the [MIT License](https://github.com/FarahmandM/wp-react/blob/master/LICENSE), without warranty.
+Review it and test it on a staging site before using it in production; you are responsible for the code you run on
+your site.
+:::
+
 ## Location keys
 
 The `location` prop is the key from your theme's `register_nav_menus()`, for example `primary` or `menu-1`. Assign a
