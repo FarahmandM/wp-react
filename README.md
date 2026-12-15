@@ -238,11 +238,42 @@ WordPress core has no public menu endpoint (`/wp/v2/menu-locations` and `/wp/v2/
 administrator login), so `<WpMenu>` reads `/wp-json/menus/v1/locations/<location>`. Provide it in one of two ways:
 
 1. Install and activate the free **WP-REST-API V2 Menus** plugin, or
-2. Add this snippet, which registers the same route with the shape `<WpMenu>` expects:
+2. Use this small plugin, which needs nothing else. Save it as `wp-content/plugins/wp-react-menus/wp-react-menus.php`
+   and activate **wp-react menus** in Plugins. It registers menu locations (headless sites often use a theme that has
+   none) and the public, read-only route `<WpMenu>` expects. If your theme already has the locations you need, delete
+   step 1; to use `functions.php` or a Code Snippets snippet instead, copy only the two `add_action` calls.
 
 ```php
-// functions.php (or a "Code Snippets" snippet): a public, read-only menu endpoint for wp-react.
+<?php
+/**
+ * Plugin Name: wp-react menus
+ * Description: Menu locations and a public, read-only menu endpoint for wp-react's <WpMenu>.
+ * Version:     1.0.0
+ * Requires PHP: 7.4
+ */
+
+defined('ABSPATH') || exit;
+
+// 1. Menu locations. Skip this if your theme already registers the ones you need.
+add_action('after_setup_theme', function () {
+    register_nav_menus([
+        'primary' => 'Primary menu',
+        'footer'  => 'Footer menu',
+    ]);
+});
+
+// 2. The endpoint <WpMenu> reads.
 add_action('rest_api_init', function () {
+    // GET /wp-json/menus/v1/locations: location keys and their labels.
+    register_rest_route('menus/v1', '/locations', [
+        'methods'             => 'GET',
+        'permission_callback' => '__return_true',
+        'callback'            => function () {
+            return get_registered_nav_menus();
+        },
+    ]);
+
+    // GET /wp-json/menus/v1/locations/<location>: the menu assigned to a location.
     register_rest_route('menus/v1', '/locations/(?P<location>[a-zA-Z0-9_-]+)', [
         'methods'             => 'GET',
         'permission_callback' => '__return_true', // menus are public on the site anyway
@@ -274,10 +305,10 @@ add_action('rest_api_init', function () {
 
 Then:
 
-- **Find your location key:** open `/wp-json/menus/v1/locations` (with the plugin) or your theme's `register_nav_menus()`
-  call. Common keys are `primary` and `menu-1`.
-- **Assign a menu to it:** Appearance → Menus → Manage Locations. Block themes (Twenty Twenty-Three and later) keep menus
-  in the Navigation block and have no classic locations.
+- **Find your location key:** open `/wp-json/menus/v1/locations` (either option lists them) or your theme's
+  `register_nav_menus()` call. Common keys are `primary` and `menu-1`.
+- **Assign a menu to it:** Appearance → Menus → Manage Locations. Block themes (Twenty Twenty-Three and later) have no
+  locations of their own, but once the plugin above registers them, the Menus screen appears there too.
 
 If the menu cannot be loaded, visitors see a short message (or your `errorFallback`), and the cause and fix are logged
 to the browser console. For example, `rest_no_route` means the endpoint above is missing.
@@ -666,7 +697,7 @@ By default tokens are kept **in memory only** (`tokenStorage: 'memory'`). An inj
 
 ### WordPress requirements
 
-- **Menus:** `<WpMenu>` needs the _WP-REST-API V2 Menus_ plugin or the snippet in [Menus need a menu endpoint](#menus-need-a-menu-endpoint).
+- **Menus:** `<WpMenu>` needs the _WP-REST-API V2 Menus_ plugin or the small plugin in [Menus need a menu endpoint](#menus-need-a-menu-endpoint).
 - **Login:** a JWT plugin exposing `POST /wp-json/jwt-auth/v1/token`. Tested with WordPress 7.2:
 
   | Plugin                                            | Login | Refresh / survives reload                         | Authenticated GraphQL          |
