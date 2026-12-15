@@ -121,6 +121,7 @@ export default defineConfig({
       message:
         '<a href="https://github.com/FarahmandM/wp-react/issues">Report an issue</a> · ' +
         '<a href="https://github.com/FarahmandM/wp-react/security/policy">Security policy</a> · ' +
+        '<a href="https://github.com/FarahmandM/wp-react/blob/master/LICENSE">Released under the MIT License</a> · ' +
         'Not affiliated with the WordPress Foundation or Meta Platforms, Inc.',
       copyright: `Copyright © ${new Date().getFullYear()} wp-react`,
     },

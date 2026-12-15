@@ -303,6 +303,10 @@ add_action('rest_api_init', function () {
 });
 ```
 
+> **Use at your own risk:** this code is an example, provided as-is under the [MIT License](LICENSE), without
+> warranty. Review it and test it on a staging site before using it in production; you are responsible for the code
+> you run on your site.
+
 Then:
 
 - **Find your location key:** open `/wp-json/menus/v1/locations` (either option lists them) or your theme's
@@ -393,6 +397,10 @@ add_action('rest_api_init', function () {
     ]);
 });
 ```
+
+> **Use at your own risk:** this code is an example, provided as-is under the [MIT License](LICENSE), without
+> warranty. Review it and test it on a staging site before using it in production; you are responsible for the code
+> you run on your site.
 
 Without it, `<WpBlocks>` uses `content.raw` (only sent to users who can edit the post, with `context: 'edit'`), else
 renders `content.rendered` as one block. `parseBlocks(content)` is exported too. See the
@@ -724,6 +732,9 @@ Want to contribute? Check out our [Contributing Guidelines](CONTRIBUTING.md) to 
 ## 📜 License
 
 MIT © 2018-2026 [Farahmand Moslemi](https://github.com/FarahmandM)
+
+The license covers the code samples in this README and in the docs, including the PHP examples. Like the library, they
+are provided as-is, without warranty of any kind; see [LICENSE](LICENSE) for the full terms.
 
 ---
 

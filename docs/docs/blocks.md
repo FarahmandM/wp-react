@@ -94,6 +94,12 @@ add_action('rest_api_init', function () {
 });
 ```
 
+::: warning Use at your own risk
+This code is an example, provided as-is under the [MIT License](https://github.com/FarahmandM/wp-react/blob/master/LICENSE), without warranty.
+Review it and test it on a staging site before using it in production; you are responsible for the code you run on
+your site.
+:::
+
 `rendered` is the HTML WordPress outputs for the block. wp-react uses it instead of the saved markup when present,
 which matters for dynamic blocks such as Latest Posts, Navigation or blocks from plugins, whose saved markup is empty.
 Add your custom post types to the first argument.
