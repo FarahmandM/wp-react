@@ -104,18 +104,18 @@
     "@testing-library/react": "^16.3.3",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "publint": "^0.3.25",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "rollup": "^4.70.2",
+    "rollup": "^4.71.1",
     "rollup-plugin-dts": "^6.5.1",
     "rollup-plugin-typescript-paths": "^1.5.0",
     "ts-jest": "^29.4.15",
@@ -123,7 +123,7 @@
     "tsconfig-paths": "^4.2.0",
     "tslib": "^2.9.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.76.0"
   },
   "dependencies": {
     "@opentelemetry/api": "^1.9.1",
@@ -132,7 +132,7 @@
     "dompurify": "^3.5.0",
     "dotenv": "^18.0.10",
     "graphql-request": "^7.1.2",
-    "inquirer": "^15.0.0",
+    "inquirer": "^16.0.1",
     "open": "^11.0.4"
   },
   "overrides": {

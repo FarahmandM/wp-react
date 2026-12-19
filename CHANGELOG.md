@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- CLI: `inquirer` updated to 16. Its only breaking change (removal of the prompt `cancel()` method) does not affect
+  `wp-react-cli`, which was tested end to end on Node 24 and 26.
+
+### Security
+
+- Dev dependencies: `semver` updated past GHSA-rfgr-cjwv-66j6 (moderate ReDoS). It is not shipped with the package.
+
 ## [2.2.1] - 2026-12-14
 
 ### Fixed
