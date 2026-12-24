@@ -99,7 +99,7 @@
     "@rollup/plugin-json": "^6.2.0",
     "@rollup/plugin-node-resolve": "^16.0.1",
     "@rollup/plugin-typescript": "^12.3.1",
-    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-query": "^5.108.9",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/jest": "^30.0.0",
@@ -123,23 +123,24 @@
     "tsconfig-paths": "^4.2.0",
     "tslib": "^2.9.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.77.0"
   },
   "dependencies": {
-    "@opentelemetry/api": "^1.9.1",
-    "@tanstack/react-query-devtools": "^5.108.7",
-    "axios": "^1.22.0",
-    "dompurify": "^3.5.0",
+    "@opentelemetry/api": "^1.10.0",
+    "@tanstack/react-query-devtools": "^5.108.9",
+    "axios": "^1.23.0",
+    "dompurify": "^3.5.2",
     "dotenv": "^18.0.10",
     "graphql-request": "^7.1.2",
-    "inquirer": "^16.0.1",
+    "inquirer": "^16.0.2",
     "open": "^11.0.4"
   },
   "overrides": {
     "form-data": "^4.0.6",
     "js-yaml": "^4.3.2",
     "jest-environment-jsdom": {
-      "jsdom": "^31.3.0"
+      "jsdom": "^31.3.0",
+      "@types/jsdom": "^30.0.0"
     },
     "babel-plugin-istanbul": {
       "test-exclude": "^8.0.0"
