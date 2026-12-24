@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - CLI: `inquirer` updated to 16. Its only breaking change (removal of the prompt `cancel()` method) does not affect
   `wp-react-cli`, which was tested end to end on Node 24 and 26.
+- Dependencies updated: `axios` 1.23, `dompurify` 3.5.2, `@opentelemetry/api` 1.10, React Query devtools 5.108.9.
 
 ### Security
 
@@ -26,7 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   such as `constructor`.
 - `parseBlocks` and `decodeEntities` stay fast on crafted input.
 - CLI: a malformed request to the local OAuth callback server no longer stops `wp-react-cli login`.
-- Dev dependencies: `semver` updated past GHSA-rfgr-cjwv-66j6 (moderate ReDoS). It is not shipped with the package.
+- Dev dependencies: `semver` updated past GHSA-rfgr-cjwv-66j6 and `parse5` past GHSA-wp8c-jm64-5g84. Neither is shipped
+  with the package.
 
 ## [2.2.1] - 2026-12-14
 
