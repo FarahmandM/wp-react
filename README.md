@@ -659,21 +659,21 @@ The CLI reads `.env` itself, whatever the bundler.
 
 ### `WpConfig` options
 
-| Option            | Default                               | Description                                                                                                                                              |
-| ----------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `restUrl`         | env                                   | REST root, e.g. `https://example.com/wp-json` (a trailing `/wp/v2` is accepted).                                                                         |
-| `graphqlUrl`      | env                                   | WPGraphQL endpoint.                                                                                                                                      |
-| `authUrl`         | `<restUrl>/jwt-auth/v1/token`         | JWT login endpoint.                                                                                                                                      |
-| `refreshUrl`      | `<restUrl>/jwt-auth/v1/token/refresh` | JWT refresh endpoint. With `withCredentials`, defaults to `authUrl` (see below).                                                                         |
-| `logoutUrl`       | –                                     | Endpoint `logout()` calls so WordPress can revoke the refresh cookie ([snippet](https://wp-react.js.org/docs/hooks/use-auth#logging-out-on-the-server)). |
-| `tokenStorage`    | `'memory'`                            | `'memory'`, `'session'`, `'local'` or a custom `{ get, set, remove }`.                                                                                   |
-| `withCredentials` | `false`                               | Send cookies (HttpOnly refresh-cookie setups).                                                                                                           |
-| `trustedOrigins`  | `[]`                                  | Extra origins allowed to receive the access token.                                                                                                       |
-| `headers`         | –                                     | Extra headers for every request.                                                                                                                         |
-| `defaultParams`   | –                                     | Query params merged into every REST GET (e.g. `{ lang: 'en' }`).                                                                                         |
-| `timeout`         | `10000`                               | Request timeout in ms.                                                                                                                                   |
-| `cacheTtl`        | `300000`                              | Default React Query stale time.                                                                                                                          |
-| `debug`           | `false`                               | Log request method and URL (never headers or bodies).                                                                                                    |
+| Option            | Default                               | Description                                                                                                   |
+| ----------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `restUrl`         | env                                   | REST root, e.g. `https://example.com/wp-json` (a trailing `/wp/v2` is accepted).                              |
+| `graphqlUrl`      | env                                   | WPGraphQL endpoint.                                                                                           |
+| `authUrl`         | `<restUrl>/jwt-auth/v1/token`         | JWT login endpoint.                                                                                           |
+| `refreshUrl`      | `<restUrl>/jwt-auth/v1/token/refresh` | JWT refresh endpoint. With `withCredentials`, defaults to `authUrl` (see below).                              |
+| `logoutUrl`       | –                                     | Endpoint `logout()` calls so WordPress can revoke the refresh cookie ([snippet](#logging-out-on-the-server)). |
+| `tokenStorage`    | `'memory'`                            | `'memory'`, `'session'`, `'local'` or a custom `{ get, set, remove }`.                                        |
+| `withCredentials` | `false`                               | Send cookies (HttpOnly refresh-cookie setups).                                                                |
+| `trustedOrigins`  | `[]`                                  | Extra origins allowed to receive the access token.                                                            |
+| `headers`         | –                                     | Extra headers for every request.                                                                              |
+| `defaultParams`   | –                                     | Query params merged into every REST GET (e.g. `{ lang: 'en' }`).                                              |
+| `timeout`         | `10000`                               | Request timeout in ms.                                                                                        |
+| `cacheTtl`        | `300000`                              | Default React Query stale time.                                                                               |
+| `debug`           | `false`                               | Log request method and URL (never headers or bodies).                                                         |
 
 ---
 
@@ -694,12 +694,63 @@ By default tokens are kept **in memory only** (`tokenStorage: 'memory'`). An inj
 <WpConfigProvider config={{ restUrl: 'https://cms.example.com/wp-json', withCredentials: true }}>
 ```
 
+#### Logging out on the server
+
+JavaScript cannot delete the HttpOnly refresh cookie, and the _JWT Auth_ plugin has no logout endpoint. To revoke the
+refresh token at logout, add this snippet to your theme's `functions.php` or the Code Snippets plugin:
+
+```php
+add_action('rest_api_init', function () {
+    // POST /wp-json/wp-react/v1/logout
+    register_rest_route('wp-react/v1', '/logout', [
+        'methods'             => 'POST',
+        'permission_callback' => '__return_true', // the refresh cookie identifies the session
+        'callback'            => function () {
+            $cookie = isset($_COOKIE['refresh_token']) ? sanitize_text_field(wp_unslash($_COOKIE['refresh_token'])) : '';
+            $parts  = explode('.', $cookie); // "<user id>.<token>"
+            if (count($parts) === 2 && (int) $parts[0] > 0 && $parts[1] !== '') {
+                $user_id = (int) $parts[0];
+                $tokens  = get_user_meta($user_id, 'jwt_auth_refresh_tokens', true);
+                if (is_array($tokens)) {
+                    // Remove only the token this browser holds: other devices stay logged in.
+                    $left = array_filter($tokens, fn ($t) => !hash_equals((string) ($t['token'] ?? ''), $parts[1]));
+                    if (count($left) < count($tokens)) {
+                        update_user_meta($user_id, 'jwt_auth_refresh_tokens', $left);
+                    }
+                }
+            }
+            setcookie('refresh_token', '', time() - DAY_IN_SECONDS, COOKIEPATH, COOKIE_DOMAIN, is_ssl(), true);
+            return ['success' => true];
+        },
+    ]);
+});
+```
+
+> **Use at your own risk:** this code is an example, provided as-is under the [MIT License](LICENSE), without
+> warranty. Review it and test it on a staging site before using it in production; you are responsible for the code
+> you run on your site.
+
+Then set `logoutUrl`, and `logout()` calls it:
+
+```tsx
+<WpConfigProvider
+  config={{
+    restUrl: 'https://cms.example.com/wp-json',
+    withCredentials: true,
+    logoutUrl: '/wp-react/v1/logout',
+  }}
+>
+```
+
+An access token that was already issued keeps working until it expires. To install the code as a small plugin instead,
+see the [docs](https://wp-react.js.org/docs/hooks/use-auth#logging-out-on-the-server).
+
 ### What the library does for you
 
 - The access token is only sent to the origins of `restUrl`, `graphqlUrl`, `authUrl`, `refreshUrl` and `logoutUrl` (plus any `trustedOrigins`). Requests to any other host never get the `Authorization` header, cookies or your configured `headers`.
 - On a `401` the token is refreshed **once** (shared between concurrent requests) and the request retried once; if the refresh fails the session is cleared and `useAuth()` reports logged out.
 - `logout()`, or a session that ends because the refresh failed, clears the tokens and empties every query, also those on screen, then refetches them as a visitor. Private data is not left behind on screen or in the cache. A refresh, login or request still running when the session ends cannot bring it back or run as the next user. `login()` refetches what was loaded before, with the user's permissions.
-- **Logout with a refresh cookie:** JavaScript cannot delete an HttpOnly cookie, and the _JWT Auth_ plugin has no logout endpoint. After `logout()` wp-react stops using the cookie in this browser, also after a reload, until the next login. The cookie itself stays valid on the server until it expires, unless you set `logoutUrl` to [an endpoint that revokes it](https://wp-react.js.org/docs/hooks/use-auth#logging-out-on-the-server) (recommended). If the user signs in outside wp-react (single sign-on), call `refreshAuthToken(url, { withCredentials: true, force: true })`.
+- **Logout with a refresh cookie:** JavaScript cannot delete an HttpOnly cookie, and the _JWT Auth_ plugin has no logout endpoint. After `logout()` wp-react stops using the cookie in this browser, also after a reload, until the next login. The cookie itself stays valid on the server until it expires, unless you set `logoutUrl` to [an endpoint that revokes it](#logging-out-on-the-server) (recommended). If the user signs in outside wp-react (single sign-on), call `refreshAuthToken(url, { withCredentials: true, force: true })`.
 - GraphQL requests send cookies only to the same origin (WPGraphQL answers other origins with `Access-Control-Allow-Origin: *`, which browsers refuse for requests with cookies). They authenticate with the access token, which is refreshed first if it has expired.
 - `sanitizeHtml`, `<WpPost>` and `<WpImage>` strip scripts, event handlers and `javascript:` URLs. `<iframe>` is only kept for allowlisted https hosts (YouTube and Vimeo by default) and is always sandboxed. Configure it with `configureSanitizer({ allowedIframeHosts: [...] })`.
 - `<WpMenu>` and `<WpImage>` drop `javascript:`, `data:` and similar URLs (`safeUrl()` is exported too).
