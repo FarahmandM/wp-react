@@ -15,6 +15,7 @@ import {
   getAuthToken,
   getRefreshToken,
   isSignedOut,
+  isTokenExpired,
   markSignedOut,
   onAuthTokenChange,
   refreshAuthToken,
@@ -37,7 +38,11 @@ export interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
-  logout: () => void;
+  /**
+   * Logs out in this browser at once. With `logoutUrl` it also tells WordPress, and returns a
+   * promise that resolves when that request is done and never rejects.
+   */
+  logout: () => void | Promise<void>;
   refreshToken: () => Promise<string | null>;
 }
 
@@ -88,6 +93,9 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
 
   // Counts logins and logouts: a slower, older one must not overwrite the result of a newer one.
   const version = useRef(0);
+
+  // The logout request still running, if any.
+  const pendingLogout = useRef<Promise<void> | null>(null);
 
   // Whether data in the cache may have been fetched with a token.
   const hadSession = useRef(false);
@@ -162,6 +170,9 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
       setError(undefined);
       setIsLoading(true);
       try {
+        // Its answer deletes the refresh cookie: wait, so it cannot delete the new one.
+        if (pendingLogout.current) await pendingLogout.current;
+        if (isStale()) return;
         const response = await client.post<JwtLoginResponse>(
           config.authUrl || '/jwt-auth/v1/token',
           { username, password },
@@ -210,7 +221,29 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
     [client, config.authUrl, fetchCurrentUser, queryClient]
   );
 
-  const logout = useCallback(() => {
+  /** Asks WordPress to end the session. Never rejects: the user is logged out here anyway. */
+  const endServerSession = useCallback(
+    async (url: string, token: string | null, refresh: string | null) => {
+      try {
+        await client.post(url, refresh ? { refresh_token: refresh } : {}, {
+          skipAuth: true,
+          skipAuthRefresh: true,
+          // JWT plugins refuse any request that carries an expired token.
+          headers: token && !isTokenExpired(token) ? { Authorization: `Bearer ${token}` } : {},
+        });
+      } catch (err: any) {
+        console.warn(
+          `wp-react: logged out in this browser, but WordPress did not confirm it (${err?.message}). ` +
+            'The refresh token may stay valid until it expires. Check `logoutUrl`.'
+        );
+      }
+    },
+    [client]
+  );
+
+  const logout = useCallback((): void | Promise<void> => {
+    const token = getAuthToken();
+    const refresh = getRefreshToken();
     version.current++;
     hadSession.current = false;
     clearTokens();
@@ -220,7 +253,17 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
     setIsLoading(false);
     // Drop cached private data (drafts, user details) so the next user cannot see it.
     dropPrivateData();
-  }, [dropPrivateData]);
+
+    if (!config.logoutUrl) return;
+    const done = Promise.all([
+      pendingLogout.current,
+      endServerSession(config.logoutUrl, token, refresh),
+    ]).then(() => {
+      if (pendingLogout.current === done) pendingLogout.current = null;
+    });
+    pendingLogout.current = done;
+    return done;
+  }, [config.logoutUrl, dropPrivateData, endServerSession]);
 
   const refreshToken = useCallback(async (): Promise<string | null> => {
     try {
@@ -228,7 +271,7 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
         withCredentials: config.withCredentials,
       });
     } catch {
-      logout();
+      void logout();
       return null;
     }
   }, [config, logout]);

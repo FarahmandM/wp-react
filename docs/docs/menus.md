@@ -1,6 +1,6 @@
 ---
 title: Menus
-description: 'Render WordPress menus with WpMenu: the menu endpoint it needs, finding location keys, and handling errors.'
+description: 'Render WordPress menus with WpMenu: submenus, the menu endpoint it needs, finding location keys, and handling errors.'
 ---
 
 # Menus
@@ -106,6 +106,59 @@ your site.
 The `location` prop is the key from your theme's `register_nav_menus()`, for example `primary` or `menu-1`. Assign a
 menu to it in **Appearance → Menus → Manage Locations**. Block themes (Twenty Twenty-Three and later) have no locations
 of their own; once the plugin above registers them, the Menus screen appears there too.
+
+## Submenus
+
+Add `nested` to render submenus as nested lists, to any depth:
+
+```tsx
+<WpMenu location="primary" className="main-nav" nested />
+```
+
+```html
+<nav class="main-nav">
+  <ul class="menu">
+    <li class="menu-item menu-item-has-children">
+      <a href="/shop">Shop</a>
+      <ul class="sub-menu">
+        <li class="menu-item"><a href="/shop/shoes">Shoes</a></li>
+      </ul>
+    </li>
+    <li class="menu-item"><a href="/about">About</a></li>
+  </ul>
+</nav>
+```
+
+The class names are the ones WordPress themes use. wp-react adds no styles; this makes a simple dropdown that also opens
+with the keyboard:
+
+```css
+.main-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.main-nav .menu {
+  display: flex;
+  gap: 1rem;
+}
+.main-nav li {
+  position: relative;
+}
+.main-nav .sub-menu {
+  position: absolute;
+  display: none;
+}
+.main-nav li:hover > .sub-menu,
+.main-nav li:focus-within > .sub-menu {
+  display: block;
+}
+```
+
+Without `nested`, the links are rendered in one row without lists. Submenu items are then part of that row with the
+plugin from option 2, and left out with the one from option 1.
+
+For your own markup, `buildMenuTree(menu.items)` returns the items with their submenus in `children`.
 
 ## Errors
 

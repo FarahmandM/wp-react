@@ -2,10 +2,13 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRestClient, useWpConfig } from '@components/providers/WpConfigProvider';
 import { safeUrl } from '@utils/sanitize';
+import { buildMenuTree } from '@utils/menus';
 import type { WpApiError } from '@api/WpRestClient';
 import type {
   WpMenuProps,
   Menu,
+  MenuItem,
+  MenuTreeItem,
   WpMenuErrorInfo,
   WpMenuErrorReason,
 } from '@components/WpMenu.types';
@@ -45,9 +48,40 @@ const retry = (failureCount: number, error: Error) => {
   return !(status !== undefined && status >= 400 && status < 500) && failureCount < 2;
 };
 
+const MenuLink = ({ item }: { item: MenuItem }) => {
+  const href = safeUrl(item.url);
+  const newWindow = item.target === '_blank';
+  return href ? (
+    <a
+      href={href}
+      target={newWindow ? '_blank' : undefined}
+      rel={newWindow ? 'noopener noreferrer' : undefined}
+    >
+      {item.title}
+    </a>
+  ) : (
+    <span>{item.title}</span>
+  );
+};
+
+const MenuList = ({ items, className }: { items: MenuTreeItem[]; className: string }) => (
+  <ul className={className}>
+    {items.map((item) => (
+      <li
+        key={item.ID}
+        className={item.children.length ? 'menu-item menu-item-has-children' : 'menu-item'}
+      >
+        <MenuLink item={item} />
+        {item.children.length > 0 && <MenuList items={item.children} className="sub-menu" />}
+      </li>
+    ))}
+  </ul>
+);
+
 export const WpMenu = ({
   location,
   className,
+  nested = false,
   loadingFallback = <div>Loading menu...</div>,
   errorFallback,
 }: WpMenuProps) => {
@@ -65,6 +99,10 @@ export const WpMenu = ({
     retry,
   });
 
+  const tree = React.useMemo(
+    () => (nested ? buildMenuTree(menu?.items) : null),
+    [nested, menu?.items]
+  );
   const info = React.useMemo(
     () => (error ? describeMenuError(error, location) : null),
     [error, location]
@@ -84,21 +122,9 @@ export const WpMenu = ({
 
   return (
     <nav className={className}>
-      {menu?.items?.map((item) => {
-        const href = safeUrl(item.url);
-        return href ? (
-          <a
-            key={item.ID}
-            href={href}
-            target={item.target === '_blank' ? '_blank' : undefined}
-            rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
-          >
-            {item.title}
-          </a>
-        ) : (
-          <span key={item.ID}>{item.title}</span>
-        );
-      })}
+      {tree
+        ? tree.length > 0 && <MenuList items={tree} className="menu" />
+        : menu?.items?.map((item) => <MenuLink key={item.ID} item={item} />)}
     </nav>
   );
 };

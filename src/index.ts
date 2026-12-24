@@ -32,6 +32,7 @@ export type { WpMedia, WpMediaSize } from './types/components/WpMedia';
 export type {
   WpMenuProps,
   MenuItem,
+  MenuTreeItem,
   Menu,
   WpMenuErrorInfo,
   WpMenuErrorReason,

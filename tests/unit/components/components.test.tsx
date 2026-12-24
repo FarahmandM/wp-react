@@ -38,6 +38,31 @@ test('WpMenu renders safe links and drops javascript: URLs', async () => {
   expect(requests[0].url).toBe(`${REST}/menus/v1/locations/primary%20menu`);
 });
 
+test('WpMenu nested renders submenus as lists, with safe links', async () => {
+  mockHttp(() => ({
+    status: 200,
+    data: {
+      items: [
+        { ID: 1, url: '/shop', title: 'Shop', menu_item_parent: '0' },
+        { ID: 2, url: '/shoes', title: 'Shoes', menu_item_parent: '1' },
+        { ID: 3, url: 'javascript:alert(1)', title: 'Evil', menu_item_parent: '2' },
+        { ID: 4, url: '/about', title: 'About', menu_item_parent: '0' },
+      ],
+    },
+  }));
+  const { container } = render(<WpMenu location="primary" className="nav" nested />, {
+    wrapper: createWrapper(),
+  });
+  await screen.findByText('Shoes');
+  expect(container.innerHTML).toBe(
+    '<nav class="nav"><ul class="menu">' +
+      '<li class="menu-item menu-item-has-children"><a href="/shop">Shop</a><ul class="sub-menu">' +
+      '<li class="menu-item menu-item-has-children"><a href="/shoes">Shoes</a><ul class="sub-menu">' +
+      '<li class="menu-item"><span>Evil</span></li></ul></li></ul></li>' +
+      '<li class="menu-item"><a href="/about">About</a></li></ul></nav>'
+  );
+});
+
 test('WpImage sanitizes the caption and rejects unsafe sources', () => {
   const { container } = render(
     <WpImage

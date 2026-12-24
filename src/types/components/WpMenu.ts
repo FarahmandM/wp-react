@@ -20,6 +20,12 @@ interface WpMenuProps {
   /** Theme menu location, e.g. `primary`. List them at `/wp-json/menus/v1/locations`. */
   location: string;
   className?: string;
+  /**
+   * Render submenus as nested `<ul>` lists (`<ul class="sub-menu">` inside
+   * `<li class="menu-item menu-item-has-children">`, the class names WordPress uses).
+   * Default false: the links in one row, without lists.
+   */
+  nested?: boolean;
   /** Shown while loading. Default: "Loading menu...". */
   loadingFallback?: ReactNode;
   /**
@@ -39,6 +45,11 @@ interface MenuItem {
   [key: string]: unknown;
 }
 
+/** A menu item with its submenu, from `buildMenuTree`. */
+interface MenuTreeItem extends MenuItem {
+  children: MenuTreeItem[];
+}
+
 interface Menu {
   items: MenuItem[];
   [key: string]: unknown;
@@ -46,4 +57,5 @@ interface Menu {
 
 export type { WpMenuProps };
 export type { MenuItem };
+export type { MenuTreeItem };
 export type { Menu };

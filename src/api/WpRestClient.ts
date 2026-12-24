@@ -166,7 +166,7 @@ export class WpRestClient {
       withCredentials: config.withCredentials,
       trustedOrigins: [
         ...(config.trustedOrigins ?? []),
-        ...[config.authUrl, config.refreshUrl, config.graphqlUrl].filter(
+        ...[config.authUrl, config.refreshUrl, config.logoutUrl, config.graphqlUrl].filter(
           (url): url is string => !!url
         ),
       ],
