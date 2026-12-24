@@ -3,6 +3,8 @@ import { isBrowser } from '@utils/env';
 
 const TOKEN_KEY = 'wp_jwt';
 const REFRESH_TOKEN_KEY = 'wp_refresh_token';
+/** Not a secret: only remembers that the user logged out (see `markSignedOut`). */
+const SIGNED_OUT_KEY = 'wp_react_signed_out';
 
 /**
  * Where tokens are kept.
@@ -87,9 +89,58 @@ export const onAuthTokenChange = (listener: TokenListener): (() => void) => {
 
 const notify = (token: string | null) => listeners.forEach((listener) => listener(token));
 
+/** Changes whenever a session ends, so work started in it can tell that it is over. */
+let sessionId = 0;
+export const getSessionId = (): number => sessionId;
+
+let signedOut = false;
+
+const signedOutStore = (): Storage | null => {
+  if (!isBrowser) return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Remembers, also across reloads, that the user logged out. JavaScript cannot delete an HttpOnly
+ * refresh cookie, so without this the next 401 or page load would log the user in again.
+ * Ends when a new access token is stored.
+ */
+export const markSignedOut = (): void => {
+  signedOut = true;
+  try {
+    signedOutStore()?.setItem(SIGNED_OUT_KEY, '1');
+  } catch {
+    /* storage full or unavailable: remembered until reload only */
+  }
+};
+
+export const isSignedOut = (): boolean => {
+  try {
+    const store = signedOutStore();
+    if (store) return signedOut || store.getItem(SIGNED_OUT_KEY) !== null;
+  } catch {
+    /* storage unavailable */
+  }
+  return signedOut;
+};
+
+const clearSignedOut = () => {
+  signedOut = false;
+  try {
+    signedOutStore()?.removeItem(SIGNED_OUT_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+};
+
 export const getAuthToken = (): string | null => storage.get(TOKEN_KEY);
 
 export const setAuthToken = (token: string): void => {
+  clearSignedOut();
   storage.set(TOKEN_KEY, token);
   notify(token);
 };
@@ -101,6 +152,8 @@ export const setRefreshToken = (token: string): void => {
 };
 
 export const clearTokens = (): void => {
+  sessionId++;
+  pendingRefreshes.clear(); // the next session must not wait for (or share) this one's refresh
   storage.remove(TOKEN_KEY);
   storage.remove(REFRESH_TOKEN_KEY);
   // Remove tokens written to localStorage by wp-react <= 1.0.x.
@@ -119,6 +172,11 @@ export interface RefreshOptions {
   /** Send cookies with the refresh request (for HttpOnly refresh-token cookies). */
   withCredentials?: boolean;
   timeout?: number;
+  /**
+   * Use the refresh cookie even though the user logged out before, e.g. after a login outside
+   * wp-react (single sign-on) that set a new cookie. Default false.
+   */
+  force?: boolean;
 }
 
 const pendingRefreshes = new Map<string, Promise<string | null>>();
@@ -149,7 +207,8 @@ export const isTokenExpired = (token: string, marginSeconds = 10): boolean => {
  *
  * Concurrent calls share one request. `refreshUrl` must be the absolute URL of the
  * WordPress refresh endpoint. Returns `null` if there is nothing to refresh with.
- * On failure the tokens are cleared and the error is re-thrown.
+ * On failure the tokens are cleared and the error is re-thrown. If the session ends meanwhile
+ * (logout, another login), the answer is ignored and the current tokens are left alone.
  */
 export const refreshAuthToken = (
   refreshUrl: string,
@@ -159,8 +218,11 @@ export const refreshAuthToken = (
   if (pending) return pending;
 
   const run = async (): Promise<string | null> => {
+    const session = sessionId;
     const refreshToken = getRefreshToken();
-    if (!refreshToken && !options.withCredentials) return null;
+    if (!refreshToken && (!options.withCredentials || (isSignedOut() && !options.force))) {
+      return null;
+    }
     if (!isAbsoluteHttpUrl(refreshUrl)) {
       throw new Error(
         `wp-react: refresh URL must be an absolute http(s) URL, got "${refreshUrl}". ` +
@@ -177,6 +239,7 @@ export const refreshAuthToken = (
           timeout: options.timeout ?? 10000,
         }
       );
+      if (session !== sessionId) return null;
       const token: unknown = response.data?.token ?? response.data?.data?.token;
       const nextRefresh: unknown = response.data?.refresh_token;
       if (typeof token !== 'string' || !token) {
@@ -186,12 +249,14 @@ export const refreshAuthToken = (
       setAuthToken(token);
       return token;
     } catch (error) {
-      clearTokens();
+      if (session === sessionId) clearTokens();
       throw error;
     }
   };
 
-  const promise = run().finally(() => pendingRefreshes.delete(refreshUrl));
+  const promise = run().finally(() => {
+    if (pendingRefreshes.get(refreshUrl) === promise) pendingRefreshes.delete(refreshUrl);
+  });
   pendingRefreshes.set(refreshUrl, promise);
   return promise;
 };
@@ -296,6 +361,16 @@ const toBase64 = (value: string): string => {
   return btoa(binary);
 };
 
+/** True if credentials can be sent to `url` without travelling the network unencrypted. */
+export const isSecureUrl = (url: string): boolean => {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return protocol === 'https:' || LOCAL_HOSTS.has(hostname);
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Builds the `Authorization: Basic …` header for a WordPress Application Password.
  *
@@ -315,13 +390,10 @@ export const applicationPasswordHeader = (
   if (!credentials?.username || !credentials?.password) {
     throw new Error('wp-react: applicationPassword needs both username and password.');
   }
-  let url: URL;
-  try {
-    url = new URL(targetUrl);
-  } catch {
+  if (!isAbsoluteHttpUrl(targetUrl)) {
     throw new Error('wp-react: applicationPassword needs an absolute restUrl/graphqlUrl.');
   }
-  if (url.protocol !== 'https:' && !LOCAL_HOSTS.has(url.hostname)) {
+  if (!isSecureUrl(targetUrl)) {
     throw new Error('wp-react: applicationPassword is only sent over https (or to localhost).');
   }
   // WordPress shows application passwords with spaces; it accepts them either way.

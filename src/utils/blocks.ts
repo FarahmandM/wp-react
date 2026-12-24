@@ -91,6 +91,10 @@ export const parseBlocks = (content: string | null | undefined): WpBlock[] => {
   const html = content ?? '';
   const output: WpBlock[] = [];
   const stack: WpBlock[] = [];
+  // How many blocks of each name are open, so stray closers do not search the whole stack.
+  const open = new Map<string | null, number>();
+  const count = (name: string | null, change: number) =>
+    open.set(name, (open.get(name) ?? 0) + change);
   let pos = 0;
   let closeAt = -1;
 
@@ -136,17 +140,21 @@ export const parseBlocks = (content: string | null | undefined): WpBlock[] => {
 
     if (delimiter.kind === 'open') {
       stack.push(newBlock(delimiter.name, delimiter.attrs));
+      count(delimiter.name, 1);
     } else if (delimiter.kind === 'void') {
       emit(newBlock(delimiter.name, delimiter.attrs));
     } else {
       // Close the matching block, closing any unclosed blocks inside it first.
-      let depth = stack.length - 1;
-      while (depth >= 0 && stack[depth].blockName !== delimiter.name) depth--;
-      if (depth < 0) {
+      if (!open.get(delimiter.name)) {
         text(html.slice(delimiter.start, delimiter.end)); // a stray closer stays as HTML
         continue;
       }
-      while (stack.length > depth) emit(stack.pop()!);
+      let closed: WpBlock;
+      do {
+        closed = stack.pop()!;
+        count(closed.blockName, -1);
+        emit(closed);
+      } while (closed.blockName !== delimiter.name);
     }
   }
   text(html.slice(pos));

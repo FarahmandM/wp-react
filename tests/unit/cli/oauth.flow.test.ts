@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import http from 'node:http';
 import { mockHttp, requests } from '../../http';
 
 const openMock = jest.fn();
@@ -43,6 +44,17 @@ test('callback rejects a wrong state, then exchanges the code with the PKCE veri
   const forged = await fetch(`${redirect}?code=attacker&state=wrong`);
   expect(forged.status).toBe(400);
   expect(requests).toHaveLength(0);
+
+  // A request line that is not a valid URL must not crash the CLI.
+  const malformed = await new Promise<number | undefined>((resolve, reject) => {
+    http
+      .get({ host: '127.0.0.1', port: 5678, path: '//' }, (res) => {
+        res.resume();
+        resolve(res.statusCode);
+      })
+      .on('error', reject);
+  });
+  expect(malformed).toBe(404);
 
   const ok = await fetch(`${redirect}?code=real-code&state=${encodeURIComponent(state)}`);
   expect(ok.status).toBe(200);

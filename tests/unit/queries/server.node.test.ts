@@ -69,6 +69,17 @@ test('application passwords require https (except localhost) and complete creden
   expect(() => applicationPasswordHeader({ username: 'a', password: '' }, REST)).toThrow();
 });
 
+test('an application password is never sent to a trusted origin over plain http', async () => {
+  mockHttp(() => ({ status: 200, data: [] }));
+  const client = createServerClient({
+    restUrl: REST,
+    trustedOrigins: ['http://plain.test'],
+    applicationPassword: { username: 'a', password: 'b' },
+  });
+  await expect(client.get('http://plain.test/x')).rejects.toThrow(/https/);
+  expect(requests).toHaveLength(0);
+});
+
 test('prefetch helpers use the same keys as the hooks', async () => {
   mockHttp((req) => {
     if (req.url.includes('slug=missing')) return { status: 200, data: [] };

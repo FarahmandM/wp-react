@@ -65,6 +65,10 @@ const handleLogout = () => {
 };
 ```
 
+With an HttpOnly refresh cookie (`withCredentials: true`), JavaScript cannot delete the cookie. After `logout()` wp-react
+stops using it in this browser, also after a reload, until the next login. The cookie stays valid on the server until it
+expires or WordPress revokes it.
+
 ### Token Storage and Sessions
 
 Tokens are kept in memory by default. To keep users logged in across reloads, use an HttpOnly refresh cookie (`withCredentials: true`) or choose `tokenStorage: 'session'` / `'local'`. See [Security & Production Setup](https://github.com/FarahmandM/wp-react#-security--production-setup) for the trade-offs.
