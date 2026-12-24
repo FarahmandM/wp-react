@@ -14,6 +14,8 @@ import {
   clearTokens,
   getAuthToken,
   getRefreshToken,
+  isSignedOut,
+  markSignedOut,
   onAuthTokenChange,
   refreshAuthToken,
   resolveRefreshUrl,
@@ -84,6 +86,9 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
     };
   }, []);
 
+  // Counts logins and logouts: a slower, older one must not overwrite the result of a newer one.
+  const version = useRef(0);
+
   // Whether data in the cache may have been fetched with a token.
   const hadSession = useRef(false);
 
@@ -116,14 +121,15 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
 
   // Restore a session on mount (persisted token, refresh token or HttpOnly refresh cookie).
   useEffect(() => {
-    if (!(getAuthToken() || getRefreshToken() || config.withCredentials)) {
+    if (!(getAuthToken() || getRefreshToken() || (config.withCredentials && !isSignedOut()))) {
       setIsLoading(false);
       return;
     }
     let cancelled = false;
+    const started = version.current;
     setIsLoading(true);
     fetchCurrentUser().then((me) => {
-      if (cancelled) return;
+      if (cancelled || started !== version.current) return;
       if (me) hadSession.current = true;
       setUser(me);
       setIsLoading(false);
@@ -151,6 +157,8 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
 
   const login = useCallback(
     async ({ username, password }: LoginCredentials) => {
+      const attempt = ++version.current;
+      const isStale = () => attempt !== version.current;
       setError(undefined);
       setIsLoading(true);
       try {
@@ -159,6 +167,7 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
           { username, password },
           { skipAuth: true, skipAuthRefresh: true }
         );
+        if (isStale()) return;
         const data = response?.data && str(response.data.token) ? response.data : response;
         const token = str(data?.token);
         if (!token) throw new Error('Login response did not contain a token.');
@@ -170,6 +179,8 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
         setAuthToken(token);
 
         const me = await fetchCurrentUser();
+        if (isStale()) return;
+        if (!getAuthToken()) throw new Error('The new token was rejected.');
         hadSession.current = true;
         // Refetch what was loaded before login, now with the user's permissions.
         void queryClient?.invalidateQueries();
@@ -184,7 +195,7 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
           }
         );
       } catch (err: any) {
-        if (!mounted.current) return;
+        if (!mounted.current || isStale()) return;
         // Show WordPress error messages (which may contain markup) as plain text.
         const msg =
           typeof err?.response?.data?.message === 'string'
@@ -193,17 +204,20 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
         setError(msg);
         setUser(null);
       } finally {
-        if (mounted.current) setIsLoading(false);
+        if (mounted.current && !isStale()) setIsLoading(false);
       }
     },
     [client, config.authUrl, fetchCurrentUser, queryClient]
   );
 
   const logout = useCallback(() => {
+    version.current++;
     hadSession.current = false;
     clearTokens();
+    markSignedOut();
     setUser(null);
     setError(undefined);
+    setIsLoading(false);
     // Drop cached private data (drafts, user details) so the next user cannot see it.
     dropPrivateData();
   }, [dropPrivateData]);

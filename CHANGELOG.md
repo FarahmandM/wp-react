@@ -14,6 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- `logout()` with an HttpOnly refresh cookie (`withCredentials`) now lasts: before, the next `401` or page reload used the
+  cookie to log the user in again. The cookie stays valid on the server; see the README.
+- A token refresh, login or session check that finishes after `logout()` no longer brings the session back, and one from a
+  previous user no longer replaces or clears the next user's tokens.
+- A request that failed with `401` is not repeated with the token of a user who logged in meanwhile.
+- `headers` from the config are no longer sent to origins that are not trusted.
+- `applicationPassword` is never sent over plain http to a `trustedOrigins` entry.
+- `sanitizeHtml` adds `rel="noopener noreferrer"` to links with any target that opens a window, not only `_blank`.
+- `<WpBlocks>` drops container styles that load resources through `image-set()` or CSS escapes, and ignores block names
+  such as `constructor`.
+- `parseBlocks` and `decodeEntities` stay fast on crafted input.
+- CLI: a malformed request to the local OAuth callback server no longer stops `wp-react-cli login`.
 - Dev dependencies: `semver` updated past GHSA-rfgr-cjwv-66j6 (moderate ReDoS). It is not shipped with the package.
 
 ## [2.2.1] - 2026-12-14

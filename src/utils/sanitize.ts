@@ -24,6 +24,8 @@ export const DEFAULT_IFRAME_HOSTS = [
 /** Sandbox flags forced on every embedded iframe. */
 const IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-presentation allow-popups';
 
+const SAME_WINDOW_TARGETS = new Set(['_self', '_parent', '_top']);
+
 let allowedIframeHosts = new Set(DEFAULT_IFRAME_HOSTS);
 let customWindow: WindowLike | undefined;
 let purifier: DOMPurifyInstance | null = null;
@@ -72,7 +74,9 @@ const getPurifier = (): DOMPurifyInstance | null => {
       el.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
       el.setAttribute('loading', 'lazy');
     }
-    if (el.tagName === 'A' && el.getAttribute('target') === '_blank') {
+    // Any other target (`_blank` in any case, or a window name) opens a new window.
+    const target = el.getAttribute('target')?.toLowerCase();
+    if (target && !SAME_WINDOW_TARGETS.has(target)) {
       el.setAttribute('rel', 'noopener noreferrer');
     }
   });

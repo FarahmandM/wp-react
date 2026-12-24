@@ -90,8 +90,13 @@ export async function startOAuthFlow(): Promise<void> {
     };
 
     const server = http.createServer(async (req, res) => {
-      const url = new URL(req.url || '/', redirectUri);
-      if (req.method !== 'GET' || url.pathname !== '/callback') {
+      let url: URL | null = null;
+      try {
+        url = new URL(req.url || '/', redirectUri);
+      } catch {
+        // e.g. `GET //`: any page or program on this computer can send it.
+      }
+      if (!url || req.method !== 'GET' || url.pathname !== '/callback') {
         res.writeHead(404).end();
         return;
       }

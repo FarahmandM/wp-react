@@ -5,6 +5,7 @@ import {
   type ApplicationPassword,
   getAuthToken,
   getOrigin,
+  getSessionId,
   isTokenExpired,
   refreshAuthToken,
   resolveRefreshUrl,
@@ -173,6 +174,7 @@ export class WpGraphQLClient {
 
   private async withRefresh<T>(send: (headers: Record<string, string>) => Promise<T>): Promise<T> {
     this.assertEndpoint();
+    const session = getSessionId();
     // WPGraphQL ignores an expired token and answers as for a visitor (no 401), so refresh an
     // expired token before sending it. A failed refresh clears the tokens: send without one.
     const stored = this.config.useStoredToken ? getAuthToken() : null;
@@ -182,9 +184,10 @@ export class WpGraphQLClient {
       }).catch(() => null);
     }
     try {
-      return await send(this.authHeaders());
+      // The session ended while refreshing: never send the request as the next user.
+      return await send(session === getSessionId() || this.basicAuth ? this.authHeaders() : {});
     } catch (error) {
-      if (!this.canRefresh || statusOf(error) !== 401) {
+      if (!this.canRefresh || statusOf(error) !== 401 || session !== getSessionId()) {
         throw error;
       }
       let token: string | null;

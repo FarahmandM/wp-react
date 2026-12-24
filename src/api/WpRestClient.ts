@@ -12,6 +12,8 @@ import {
   getAuthToken,
   getOrigin,
   getRestRoot,
+  getSessionId,
+  isSecureUrl,
   refreshAuthToken,
   resolveRefreshUrl,
 } from '@utils/auth';
@@ -56,6 +58,8 @@ interface InternalConfig extends InternalAxiosRequestConfig {
   skipAuthRefresh?: boolean;
   _retry?: boolean;
   _authAttached?: boolean;
+  /** The session the request was made in. */
+  _session?: number;
 }
 
 /** Error thrown for every failed request made through `WpRestClient`. */
@@ -192,14 +196,25 @@ export class WpRestClient {
     this.client.interceptors.request.use((config: InternalConfig) => {
       const url = this.client.getUri(config);
       const trusted = this.isTrustedUrl(url);
+      config._session ??= getSessionId();
 
-      // Never send credentials to an origin we were not configured for.
+      // Never send credentials to an origin we were not configured for. Configured headers may
+      // hold some too (API keys, nonces); headers given with the request itself are kept.
       if (!trusted) {
         config.headers.delete('Authorization');
+        for (const [name, value] of Object.entries(this.options.headers ?? {})) {
+          if (/^(accept|content-type)$/i.test(name)) continue;
+          if (config.headers.get(name) === value) config.headers.delete(name);
+        }
         config.withCredentials = false;
       } else if (!config.skipAuth && !config.headers.has('Authorization')) {
         const token = !this.basicAuth && this.options.useStoredToken ? getAuthToken() : null;
         if (this.basicAuth) {
+          if (!isSecureUrl(url)) {
+            throw new Error(
+              'wp-react: applicationPassword is only sent over https (or to localhost).'
+            );
+          }
           config.headers.set('Authorization', this.basicAuth);
         } else if (token) {
           config.headers.set('Authorization', `Bearer ${token}`);
@@ -227,6 +242,8 @@ export class WpRestClient {
           !original._retry &&
           !original.skipAuth &&
           !original.skipAuthRefresh &&
+          // The session it belongs to is over: never repeat it as the next user.
+          original._session === getSessionId() &&
           this.isTrustedUrl(this.client.getUri(original));
 
         if (!canRetry) return Promise.reject(toWpApiError(error));

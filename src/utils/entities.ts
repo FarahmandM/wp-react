@@ -38,8 +38,10 @@ export const decodeEntities = (text: string): string => {
       break;
     }
     out += text.slice(i, amp);
-    const semi = text.indexOf(';', amp + 1);
-    if (semi === -1 || semi - amp > 12) {
+    // Entities are short: looking no further keeps this linear for text full of `&`.
+    const length = text.slice(amp + 1, amp + 13).indexOf(';');
+    const semi = amp + 1 + length;
+    if (length === -1) {
       out += '&';
       i = amp + 1;
       continue;

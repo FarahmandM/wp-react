@@ -89,6 +89,9 @@ const SIMPLE_ATTRS = new Set(['id', 'role', 'lang', 'dir', 'title']);
 const camelCase = (prop: string) =>
   prop.startsWith('--') ? prop : prop.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 
+/** CSS functions that load something. A backslash could spell them with escapes. */
+const UNSAFE_CSS = ['url(', 'image(', 'image-set(', 'cross-fade(', 'src(', 'expression(', '\\'];
+
 /** Inline styles from block markup, without anything that can load or run code. */
 const parseStyle = (style: string): React.CSSProperties => {
   const out: Record<string, string> = {};
@@ -99,8 +102,7 @@ const parseStyle = (style: string): React.CSSProperties => {
     const value = rule.slice(colon + 1).trim();
     const lower = value.toLowerCase();
     if (!/^-{0,2}[a-z][a-z0-9-]*$/.test(prop) || !value) continue;
-    if (lower.includes('url(') || lower.includes('expression(') || lower.includes('javascript:'))
-      continue;
+    if (UNSAFE_CSS.some((part) => lower.includes(part)) || lower.includes('javascript:')) continue;
     out[camelCase(prop)] = value;
   }
   return out as React.CSSProperties;
@@ -164,9 +166,15 @@ const containerWrappers = (block: WpBlock) => {
   return tags;
 };
 
+/** Own keys only: a block named `constructor` must not find `Object.prototype.constructor`. */
+const customComponent = (block: WpBlock, components: Record<string, WpBlockComponent>) =>
+  block.blockName && Object.prototype.hasOwnProperty.call(components, block.blockName)
+    ? components[block.blockName]
+    : undefined;
+
 const hasCustom = (block: WpBlock, components: Record<string, WpBlockComponent>): boolean =>
   block.innerBlocks.some(
-    (inner) => (inner.blockName && components[inner.blockName]) || hasCustom(inner, components)
+    (inner) => !!customComponent(inner, components) || hasCustom(inner, components)
   );
 
 let warned = false;
@@ -176,7 +184,7 @@ function renderBlock(
   components: Record<string, WpBlockComponent>,
   key: React.Key
 ): React.ReactNode {
-  const Custom = block.blockName ? components[block.blockName] : undefined;
+  const Custom = customComponent(block, components);
   if (Custom) {
     return (
       <Custom key={key} block={block} attrs={block.attrs} html={sanitizeHtml(blockToHtml(block))}>
