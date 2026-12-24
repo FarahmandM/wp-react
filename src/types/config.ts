@@ -13,6 +13,12 @@ export interface WpConfig {
    * JWT Auth plugin issues new access tokens for the cookie.
    */
   refreshUrl?: string;
+  /**
+   * Called (POST) by `logout()` so WordPress can revoke the refresh token and delete its HttpOnly
+   * cookie, which JavaScript cannot do. Absolute, or relative to the REST root, e.g.
+   * `/wp-react/v1/logout`. WordPress has no such endpoint by itself: see the docs for a snippet.
+   */
+  logoutUrl?: string;
   /** Default React Query stale time in ms. */
   cacheTtl?: number;
   /** Extra headers sent with every REST and GraphQL request. */
@@ -35,7 +41,7 @@ export interface WpConfig {
   withCredentials?: boolean;
   /**
    * Extra origins (e.g. `https://cdn.example.com`) that may receive the access token.
-   * The origins of `restUrl`, `graphqlUrl`, `authUrl` and `refreshUrl` are always allowed.
+   * The origins of `restUrl`, `graphqlUrl`, `authUrl`, `refreshUrl` and `logoutUrl` are always allowed.
    */
   trustedOrigins?: string[];
   /**

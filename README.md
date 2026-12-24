@@ -314,6 +314,9 @@ Then:
 - **Assign a menu to it:** Appearance → Menus → Manage Locations. Block themes (Twenty Twenty-Three and later) have no
   locations of their own, but once the plugin above registers them, the Menus screen appears there too.
 
+Add `nested` to show submenus as nested lists: `<WpMenu location="primary" nested />`. See the
+[menus guide](https://wp-react.js.org/docs/menus) for the markup and a CSS dropdown.
+
 If the menu cannot be loaded, visitors see a short message (or your `errorFallback`), and the cause and fix are logged
 to the browser console. For example, `rest_no_route` means the endpoint above is missing.
 
@@ -610,14 +613,14 @@ its `<script>` tag.
 
 ### Components
 
-| Component       | Props                                                                    | Description                                                                                                     |
-| --------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `WpPost`        | `post: WpPost`, `className?`, `onPostLoaded?`                            | Renders post title and content with DOMPurify sanitization.                                                     |
-| `WpMenu`        | `location`, `className?`, `loadingFallback?`, `errorFallback?`           | Fetches and renders a menu by theme location. Needs a menu endpoint (see above).                                |
-| `WpImage`       | `image`, `size?`, `sizes?`, `maxWidth?`, `priority?`, `alt?`, `caption?` | Responsive image: `srcset`, `width` and `height` from WordPress's image sizes, lazy loading, sanitized caption. |
-| `WpBlocks`      | `post?`, `blocks?` or `content?`, `components?`, `className?`            | Renders Gutenberg content block by block, with your components for chosen blocks.                               |
-| `ErrorBoundary` | `fallback: ReactNode`                                                    | Catches rendering errors in child components.                                                                   |
-| `WpSeo`         | `post?` or `seo?`, `jsonLd?`                                             | Renders `<title>`, meta tags, canonical link and JSON-LD.                                                       |
+| Component       | Props                                                                     | Description                                                                                                        |
+| --------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `WpPost`        | `post: WpPost`, `className?`, `onPostLoaded?`                             | Renders post title and content with DOMPurify sanitization.                                                        |
+| `WpMenu`        | `location`, `className?`, `nested?`, `loadingFallback?`, `errorFallback?` | Fetches and renders a menu by theme location; `nested` shows submenus as lists. Needs a menu endpoint (see above). |
+| `WpImage`       | `image`, `size?`, `sizes?`, `maxWidth?`, `priority?`, `alt?`, `caption?`  | Responsive image: `srcset`, `width` and `height` from WordPress's image sizes, lazy loading, sanitized caption.    |
+| `WpBlocks`      | `post?`, `blocks?` or `content?`, `components?`, `className?`             | Renders Gutenberg content block by block, with your components for chosen blocks.                                  |
+| `ErrorBoundary` | `fallback: ReactNode`                                                     | Catches rendering errors in child components.                                                                      |
+| `WpSeo`         | `post?` or `seo?`, `jsonLd?`                                              | Renders `<title>`, meta tags, canonical link and JSON-LD.                                                          |
 
 ---
 
@@ -656,20 +659,21 @@ The CLI reads `.env` itself, whatever the bundler.
 
 ### `WpConfig` options
 
-| Option            | Default                               | Description                                                                      |
-| ----------------- | ------------------------------------- | -------------------------------------------------------------------------------- |
-| `restUrl`         | env                                   | REST root, e.g. `https://example.com/wp-json` (a trailing `/wp/v2` is accepted). |
-| `graphqlUrl`      | env                                   | WPGraphQL endpoint.                                                              |
-| `authUrl`         | `<restUrl>/jwt-auth/v1/token`         | JWT login endpoint.                                                              |
-| `refreshUrl`      | `<restUrl>/jwt-auth/v1/token/refresh` | JWT refresh endpoint. With `withCredentials`, defaults to `authUrl` (see below). |
-| `tokenStorage`    | `'memory'`                            | `'memory'`, `'session'`, `'local'` or a custom `{ get, set, remove }`.           |
-| `withCredentials` | `false`                               | Send cookies (HttpOnly refresh-cookie setups).                                   |
-| `trustedOrigins`  | `[]`                                  | Extra origins allowed to receive the access token.                               |
-| `headers`         | –                                     | Extra headers for every request.                                                 |
-| `defaultParams`   | –                                     | Query params merged into every REST GET (e.g. `{ lang: 'en' }`).                 |
-| `timeout`         | `10000`                               | Request timeout in ms.                                                           |
-| `cacheTtl`        | `300000`                              | Default React Query stale time.                                                  |
-| `debug`           | `false`                               | Log request method and URL (never headers or bodies).                            |
+| Option            | Default                               | Description                                                                                                                                              |
+| ----------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `restUrl`         | env                                   | REST root, e.g. `https://example.com/wp-json` (a trailing `/wp/v2` is accepted).                                                                         |
+| `graphqlUrl`      | env                                   | WPGraphQL endpoint.                                                                                                                                      |
+| `authUrl`         | `<restUrl>/jwt-auth/v1/token`         | JWT login endpoint.                                                                                                                                      |
+| `refreshUrl`      | `<restUrl>/jwt-auth/v1/token/refresh` | JWT refresh endpoint. With `withCredentials`, defaults to `authUrl` (see below).                                                                         |
+| `logoutUrl`       | –                                     | Endpoint `logout()` calls so WordPress can revoke the refresh cookie ([snippet](https://wp-react.js.org/docs/hooks/use-auth#logging-out-on-the-server)). |
+| `tokenStorage`    | `'memory'`                            | `'memory'`, `'session'`, `'local'` or a custom `{ get, set, remove }`.                                                                                   |
+| `withCredentials` | `false`                               | Send cookies (HttpOnly refresh-cookie setups).                                                                                                           |
+| `trustedOrigins`  | `[]`                                  | Extra origins allowed to receive the access token.                                                                                                       |
+| `headers`         | –                                     | Extra headers for every request.                                                                                                                         |
+| `defaultParams`   | –                                     | Query params merged into every REST GET (e.g. `{ lang: 'en' }`).                                                                                         |
+| `timeout`         | `10000`                               | Request timeout in ms.                                                                                                                                   |
+| `cacheTtl`        | `300000`                              | Default React Query stale time.                                                                                                                          |
+| `debug`           | `false`                               | Log request method and URL (never headers or bodies).                                                                                                    |
 
 ---
 
@@ -692,10 +696,10 @@ By default tokens are kept **in memory only** (`tokenStorage: 'memory'`). An inj
 
 ### What the library does for you
 
-- The access token is only sent to the origins of `restUrl`, `graphqlUrl`, `authUrl` and `refreshUrl` (plus any `trustedOrigins`). Requests to any other host never get the `Authorization` header, cookies or your configured `headers`.
+- The access token is only sent to the origins of `restUrl`, `graphqlUrl`, `authUrl`, `refreshUrl` and `logoutUrl` (plus any `trustedOrigins`). Requests to any other host never get the `Authorization` header, cookies or your configured `headers`.
 - On a `401` the token is refreshed **once** (shared between concurrent requests) and the request retried once; if the refresh fails the session is cleared and `useAuth()` reports logged out.
 - `logout()`, or a session that ends because the refresh failed, clears the tokens and empties every query, also those on screen, then refetches them as a visitor. Private data is not left behind on screen or in the cache. A refresh, login or request still running when the session ends cannot bring it back or run as the next user. `login()` refetches what was loaded before, with the user's permissions.
-- **Logout with a refresh cookie:** JavaScript cannot delete an HttpOnly cookie, and the _JWT Auth_ plugin has no logout endpoint. After `logout()` wp-react stops using the cookie in this browser, also after a reload, until the next login. The cookie itself stays valid on the server until it expires, so on shared computers also revoke it in WordPress. If the user signs in outside wp-react (single sign-on), call `refreshAuthToken(url, { withCredentials: true, force: true })`.
+- **Logout with a refresh cookie:** JavaScript cannot delete an HttpOnly cookie, and the _JWT Auth_ plugin has no logout endpoint. After `logout()` wp-react stops using the cookie in this browser, also after a reload, until the next login. The cookie itself stays valid on the server until it expires, unless you set `logoutUrl` to [an endpoint that revokes it](https://wp-react.js.org/docs/hooks/use-auth#logging-out-on-the-server) (recommended). If the user signs in outside wp-react (single sign-on), call `refreshAuthToken(url, { withCredentials: true, force: true })`.
 - GraphQL requests send cookies only to the same origin (WPGraphQL answers other origins with `Access-Control-Allow-Origin: *`, which browsers refuse for requests with cookies). They authenticate with the access token, which is refreshed first if it has expired.
 - `sanitizeHtml`, `<WpPost>` and `<WpImage>` strip scripts, event handlers and `javascript:` URLs. `<iframe>` is only kept for allowlisted https hosts (YouTube and Vimeo by default) and is always sandboxed. Configure it with `configureSanitizer({ allowedIframeHosts: [...] })`.
 - `<WpMenu>` and `<WpImage>` drop `javascript:`, `data:` and similar URLs (`safeUrl()` is exported too).

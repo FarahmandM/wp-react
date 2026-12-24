@@ -31,15 +31,15 @@ function AuthStatus() {
 
 ## Return Values
 
-| Property          | Type                             | Description                                                             |
-| ----------------- | -------------------------------- | ----------------------------------------------------------------------- |
-| `user`            | `WpUser \| null`                 | The current user (loaded from `/wp/v2/users/me`)                        |
-| `isAuthenticated` | `boolean`                        | Whether a user is logged in                                             |
-| `isLoading`       | `boolean`                        | True while logging in or restoring a session on page load               |
-| `error`           | `string \| undefined`            | The last login error message                                            |
-| `login`           | `(credentials) => Promise<void>` | Log in with username/password. Sets `error` on failure; does not throw. |
-| `logout`          | `() => void`                     | Clear the tokens, the user and the React Query cache                    |
-| `refreshToken`    | `() => Promise<string \| null>`  | Refresh the access token manually (normally automatic)                  |
+| Property          | Type                             | Description                                                                                                 |
+| ----------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `user`            | `WpUser \| null`                 | The current user (loaded from `/wp/v2/users/me`)                                                            |
+| `isAuthenticated` | `boolean`                        | Whether a user is logged in                                                                                 |
+| `isLoading`       | `boolean`                        | True while logging in or restoring a session on page load                                                   |
+| `error`           | `string \| undefined`            | The last login error message                                                                                |
+| `login`           | `(credentials) => Promise<void>` | Log in with username/password. Sets `error` on failure; does not throw.                                     |
+| `logout`          | `() => void \| Promise<void>`    | Clear the tokens, the user and the React Query cache. With `logoutUrl`, also calls it and returns a promise |
+| `refreshToken`    | `() => Promise<string \| null>`  | Refresh the access token manually (normally automatic)                                                      |
 
 ## Usage with Authentication
 
@@ -67,7 +67,74 @@ const handleLogout = () => {
 
 With an HttpOnly refresh cookie (`withCredentials: true`), JavaScript cannot delete the cookie. After `logout()` wp-react
 stops using it in this browser, also after a reload, until the next login. The cookie stays valid on the server until it
-expires or WordPress revokes it.
+expires or WordPress revokes it. Set `logoutUrl` to revoke it at logout.
+
+### Logging out on the server
+
+With `logoutUrl`, `logout()` also sends a `POST` request to WordPress, which can revoke the refresh token and delete the
+cookie:
+
+```tsx
+<WpConfigProvider
+  config={{
+    restUrl: 'https://cms.example.com/wp-json',
+    withCredentials: true,
+    logoutUrl: '/wp-react/v1/logout', // relative to the REST root, or an absolute URL
+  }}
+>
+```
+
+The user is logged out in the browser at once, also if WordPress cannot be reached (a warning is logged then). To leave
+the page after logging out, wait for the request first: `await logout()`.
+
+The _JWT Auth_ plugin (Useful Team) has no logout endpoint. This small plugin adds one. Save it as
+`wp-content/plugins/wp-react-logout/wp-react-logout.php` and activate **wp-react logout** in Plugins:
+
+```php
+<?php
+/**
+ * Plugin Name: wp-react logout
+ * Description: Lets wp-react's logout() revoke the refresh token of the "JWT Auth" plugin.
+ * Version:     1.0.0
+ * Requires PHP: 7.4
+ */
+
+defined('ABSPATH') || exit;
+
+add_action('rest_api_init', function () {
+    // POST /wp-json/wp-react/v1/logout
+    register_rest_route('wp-react/v1', '/logout', [
+        'methods'             => 'POST',
+        'permission_callback' => '__return_true', // the refresh cookie identifies the session
+        'callback'            => function () {
+            $cookie = isset($_COOKIE['refresh_token']) ? sanitize_text_field(wp_unslash($_COOKIE['refresh_token'])) : '';
+            $parts  = explode('.', $cookie); // "<user id>.<token>"
+            if (count($parts) === 2 && (int) $parts[0] > 0 && $parts[1] !== '') {
+                $user_id = (int) $parts[0];
+                $tokens  = get_user_meta($user_id, 'jwt_auth_refresh_tokens', true);
+                if (is_array($tokens)) {
+                    // Remove only the token this browser holds: other devices stay logged in.
+                    $left = array_filter($tokens, fn ($t) => !hash_equals((string) ($t['token'] ?? ''), $parts[1]));
+                    if (count($left) < count($tokens)) {
+                        update_user_meta($user_id, 'jwt_auth_refresh_tokens', $left);
+                    }
+                }
+            }
+            setcookie('refresh_token', '', time() - DAY_IN_SECONDS, COOKIEPATH, COOKIE_DOMAIN, is_ssl(), true);
+            return ['success' => true];
+        },
+    ]);
+});
+```
+
+::: warning Use at your own risk
+This code is an example, provided as-is under the [MIT License](https://github.com/FarahmandM/wp-react/blob/master/LICENSE), without warranty.
+Review it and test it on a staging site before using it in production; you are responsible for the code you run on
+your site.
+:::
+
+An access token that was already issued keeps working until it expires (10 minutes by default in that plugin), so keep its
+lifetime short.
 
 ### Token Storage and Sessions
 

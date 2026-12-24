@@ -1,6 +1,7 @@
 export type {
   WpMenuProps,
   MenuItem,
+  MenuTreeItem,
   Menu,
   WpMenuErrorInfo,
   WpMenuErrorReason,

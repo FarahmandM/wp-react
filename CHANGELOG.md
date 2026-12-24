@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `logoutUrl`: `logout()` calls it so WordPress can revoke the refresh token and delete its HttpOnly cookie. The docs have
+  a small plugin that adds such an endpoint for the _JWT Auth_ plugin. `logout()` then returns a promise that resolves
+  when that request is done; the user is logged out in the browser at once, as before.
+- `<WpMenu nested>` renders submenus as nested lists with WordPress's class names. Works with the _WP-REST-API V2 Menus_
+  plugin and the plugin from the docs.
+- `buildMenuTree()` turns menu items into a tree for your own menu markup.
+
 ## [2.2.2] - 2026-12-24
 
 ### Changed
