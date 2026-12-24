@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-24
+
 ### Added
 
 - `logoutUrl`: `logout()` calls it so WordPress can revoke the refresh token and delete its HttpOnly cookie. The docs have
