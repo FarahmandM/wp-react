@@ -87,8 +87,12 @@ cookie:
 The user is logged out in the browser at once, also if WordPress cannot be reached (a warning is logged then). To leave
 the page after logging out, wait for the request first: `await logout()`.
 
-The _JWT Auth_ plugin (Useful Team) has no logout endpoint. This small plugin adds one. Save it as
-`wp-content/plugins/wp-react-logout/wp-react-logout.php` and activate **wp-react logout** in Plugins:
+The _JWT Auth_ plugin (Useful Team) has no logout endpoint. This code adds one, and needs no extra plugin. Use it in one
+of two ways:
+
+- **Code snippet:** copy only the `add_action` call into your theme's `functions.php` or the Code Snippets plugin.
+- **Small plugin:** save all of it as `wp-content/plugins/wp-react-logout/wp-react-logout.php` and activate
+  **wp-react logout** in Plugins. It then keeps working when you change the theme.
 
 ```php
 <?php
