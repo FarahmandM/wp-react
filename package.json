@@ -95,11 +95,11 @@
     "@arethetypeswrong/cli": "^0.18.6",
     "@eslint/js": "^10.0.1",
     "@rollup/plugin-alias": "^6.1.0",
-    "@rollup/plugin-commonjs": "^29.1.0",
+    "@rollup/plugin-commonjs": "^29.1.2",
     "@rollup/plugin-json": "^6.2.0",
-    "@rollup/plugin-node-resolve": "^16.0.1",
-    "@rollup/plugin-typescript": "^12.3.1",
-    "@tanstack/react-query": "^5.108.9",
+    "@rollup/plugin-node-resolve": "^16.1.0",
+    "@rollup/plugin-typescript": "^12.4.0",
+    "@tanstack/react-query": "^5.108.10",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/jest": "^30.0.0",
@@ -115,7 +115,7 @@
     "publint": "^0.3.25",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "rollup": "^4.71.1",
+    "rollup": "^5.2.1",
     "rollup-plugin-dts": "^6.5.1",
     "rollup-plugin-typescript-paths": "^1.5.0",
     "ts-jest": "^29.4.15",
@@ -127,12 +127,12 @@
   },
   "dependencies": {
     "@opentelemetry/api": "^1.10.0",
-    "@tanstack/react-query-devtools": "^5.108.9",
+    "@tanstack/react-query-devtools": "^5.108.10",
     "axios": "^1.23.0",
     "dompurify": "^3.5.2",
     "dotenv": "^18.0.10",
-    "graphql-request": "^7.1.2",
-    "inquirer": "^16.0.2",
+    "graphql-request": "^7.4.0",
+    "inquirer": "^16.0.3",
     "open": "^11.0.4"
   },
   "overrides": {
@@ -144,6 +144,9 @@
     },
     "babel-plugin-istanbul": {
       "test-exclude": "^8.0.0"
+    },
+    "rollup-plugin-dts": {
+      "rollup": "$rollup"
     },
     "glob": "^15.0.3",
     "minimatch": "^11.0.13"
