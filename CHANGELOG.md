@@ -7,10 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-25
+
 ### Fixed
 
 - Source maps now include the source text. Before, webpack's `source-map-loader` (Create React App) showed "Failed to
   parse source map" warnings, because the package does not contain the source files.
+
+### Changed
+
+- README: the logout endpoint for `logoutUrl` is now included as a code snippet for `functions.php`.
+- Updated dependencies: React Query Devtools 5.108.10, inquirer 16.0.3. The package is now built with rollup 5; the built
+  code is the same.
 
 ## [2.3.0] - 2026-12-24
 

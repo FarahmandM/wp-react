@@ -1,6 +1,6 @@
 {
   "name": "wp-react",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "A modern, type-safe React toolkit for headless WordPress with REST and GraphQL support.",
   "author": "Farahmand Moslemi",
   "license": "MIT",
