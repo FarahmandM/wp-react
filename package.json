@@ -66,7 +66,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.jest.json",
     "cli": "ts-node src/cli/index.ts",
     "clean": "rm -rf ./dist ./coverage",
-    "check:package": "publint && attw --pack . --profile node16 && node scripts/check-env-build.mjs"
+    "check:package": "publint && attw --pack . --profile node16 && node scripts/check-env-build.mjs && node scripts/check-sourcemaps.mjs"
   },
   "keywords": [
     "wp-react",

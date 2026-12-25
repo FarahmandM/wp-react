@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Source maps now include the source text. Before, webpack's `source-map-loader` (Create React App) showed "Failed to
+  parse source map" warnings, because the package does not contain the source files.
+
 ## [2.3.0] - 2026-12-24
 
 ### Added

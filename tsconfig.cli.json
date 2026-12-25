@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "inlineSources": true,
     "incremental": false,
     "declaration": false,
     "declarationMap": false
