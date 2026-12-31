@@ -81,6 +81,7 @@ export default defineConfig({
             { text: 'Responsive images', link: '/docs/images' },
             { text: 'Gutenberg blocks', link: '/docs/blocks' },
             { text: 'Draft previews', link: '/docs/previews' },
+            { text: 'Instant updates (Next.js)', link: '/docs/instant-updates' },
           ],
         },
         {
@@ -94,6 +95,7 @@ export default defineConfig({
             { text: 'useCategories', link: '/docs/hooks/use-categories' },
             { text: 'useUser', link: '/docs/hooks/use-user' },
             { text: 'useMedia', link: '/docs/hooks/use-media' },
+            { text: 'useUploadMedia', link: '/docs/hooks/use-upload-media' },
             { text: 'useSearch', link: '/docs/hooks/use-search' },
             { text: 'useGraphQLQuery', link: '/docs/hooks/use-graphql-query' },
             { text: 'useGraphQLPosts', link: '/docs/hooks/use-graphql-posts' },

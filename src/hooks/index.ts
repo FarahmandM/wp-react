@@ -18,3 +18,4 @@ export * from './useDebouncedValue';
 export * from './useSearch';
 export * from './useGraphQL';
 export * from './usePreview';
+export * from './useUploadMedia';

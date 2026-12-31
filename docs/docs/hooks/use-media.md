@@ -98,5 +98,6 @@ function FeaturedImages() {
 
 ## Next Steps
 
+- [useUploadMedia](/docs/hooks/use-upload-media) — Upload files with progress
 - [usePost](/docs/hooks/use-post) — Fetch posts with featured media
 - [usePages](/docs/hooks/use-pages) — Fetch pages with media
