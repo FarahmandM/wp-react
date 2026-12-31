@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Instant updates for Next.js: `createRevalidateHandler()` (`wp-react/server`) receives a signed message when published
   content changes in WordPress, so cached pages can be refreshed at once. The docs have the WordPress snippet that sends
   it.
+- Docs: a [tutorial](https://wp-react.js.org/docs/tutorial/) that builds a complete online magazine from scratch.
 
 ### Changed
 

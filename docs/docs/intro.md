@@ -17,6 +17,10 @@ Building headless WordPress applications often means writing repetitive boilerpl
 - **Automatic caching** via TanStack Query
 - **CLI tools** for configuration and validation
 
+::: tip New here?
+The [tutorial](/docs/tutorial/) builds a complete online magazine step by step, from an empty folder to a finished site.
+:::
+
 ## Quick Start
 
 ### Installation
