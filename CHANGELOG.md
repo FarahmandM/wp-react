@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.1] - 2026-12-31
+
+### Fixed
+
+- Node.js 22 is supported again. Versions 2.0.0 to 2.4.0 asked for Node.js 24, so on Node.js 22 `npm install wp-react`
+  silently installed the old version 1.0.9. If that happened to you, run `npm install wp-react@latest`.
+
 ## [2.4.0] - 2026-12-31
 
 ### Added

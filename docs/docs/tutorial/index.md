@@ -38,12 +38,12 @@ To check it, open `https://YOUR-SITE/wp-json/wp/v2/posts` in the browser. You sh
 
 ## 2. Create the app
 
-You need Node.js 22 or later. In a terminal:
+You need Node.js 22.22 or later. In a terminal:
 
 ```bash
 npm create vite@latest morning-paper -- --template react-ts
 cd morning-paper
-npm install wp-react @tanstack/react-query react-router
+npm install wp-react@latest @tanstack/react-query react-router
 ```
 
 If the first command offers to install and start the app, answer no. Then delete `src/App.css` and `src/assets`, and

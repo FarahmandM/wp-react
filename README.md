@@ -34,13 +34,13 @@
 
 ```bash
 # Using npm:
-npm install wp-react
+npm install wp-react@latest
 
 # Using yarn:
-yarn add wp-react
+yarn add wp-react@latest
 
 # Using pnpm:
-pnpm add wp-react
+pnpm add wp-react@latest
 ```
 
 ---
