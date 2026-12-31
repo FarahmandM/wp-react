@@ -85,6 +85,17 @@ export default defineConfig({
           ],
         },
         {
+          text: 'Tutorial: build a magazine',
+          items: [
+            { text: '1. Start', link: '/docs/tutorial/' },
+            { text: '2. The home page', link: '/docs/tutorial/home' },
+            { text: '3. Articles and comments', link: '/docs/tutorial/article' },
+            { text: '4. Search and categories', link: '/docs/tutorial/search' },
+            { text: '5. The writing desk', link: '/docs/tutorial/desk' },
+            { text: '6. Previews and going live', link: '/docs/tutorial/launch' },
+          ],
+        },
+        {
           text: 'Hooks',
           items: [
             { text: 'Overview', link: '/docs/hooks/overview' },

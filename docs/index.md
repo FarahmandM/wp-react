@@ -15,6 +15,9 @@ hero:
       text: Get started
       link: /docs/intro
     - theme: alt
+      text: Tutorial
+      link: /docs/tutorial/
+    - theme: alt
       text: View on GitHub
       link: https://github.com/FarahmandM/wp-react
 
