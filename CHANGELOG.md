@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Draft previews: `usePreview()` shows the post of a WordPress preview link with its unpublished changes, without a
+  login. On the server use `fetchPreview()`; `getPreviewParams()` reads the link. The docs have the WordPress snippet that
+  makes the Preview button open your site.
+
+### Changed
+
+- Updated dependencies: React Query Devtools 5.109.0.
+
 ## [2.3.1] - 2026-12-25
 
 ### Fixed

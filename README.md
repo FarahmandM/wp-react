@@ -409,6 +409,26 @@ Without it, `<WpBlocks>` uses `content.raw` (only sent to users who can edit the
 renders `content.rendered` as one block. `parseBlocks(content)` is exported too. See the
 [blocks guide](https://wp-react.js.org/docs/blocks) for details and limitations.
 
+### 👀 Draft previews
+
+Make the WordPress **Preview** button open your React site, with drafts and unpublished changes. Editors do not have to
+log in to your site: the button opens a signed link that works for one hour, for that one post.
+
+```tsx
+import { usePreview, WpPost } from 'wp-react';
+
+// Your page at /preview
+function PreviewPage() {
+  const { post, isLoading, isExpired } = usePreview(window.location.search);
+  if (isLoading) return <p>Loading preview…</p>;
+  if (post) return <WpPost post={post} />;
+  return <p>{isExpired ? 'This link has expired. Click Preview again.' : 'Not found'}</p>;
+}
+```
+
+WordPress needs a code snippet for this: see the [draft previews guide](https://wp-react.js.org/docs/previews), which
+also has a Next.js example (`fetchPreview()`).
+
 ### 🧬 Any GraphQL query
 
 ```tsx
@@ -610,6 +630,7 @@ its `<script>` tag.
 | `useDeletePost`      | `{ postType? }`                                                | `UseMutationResult`                                                        | Trashes a post, or deletes it with `{ id, force: true }`.                                      |
 | `useSeo`             | `post`                                                         | `WpSeoData \| undefined`                                                   | SEO metadata from Yoast SEO, or from the post itself.                                          |
 | `useRankMathSeo`     | `url: string`                                                  | `UseQueryResult<WpSeoData>`                                                | SEO metadata from Rank Math's headless endpoint.                                               |
+| `usePreview`         | `source` (query string, `URLSearchParams` or object)           | `{ post, isLoading, isInvalid, isExpired, error, refetch }`                | The post of a WordPress preview link, with its unpublished changes.                            |
 
 ### Components
 

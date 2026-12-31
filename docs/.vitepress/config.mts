@@ -80,6 +80,7 @@ export default defineConfig({
             { text: 'Menus', link: '/docs/menus' },
             { text: 'Responsive images', link: '/docs/images' },
             { text: 'Gutenberg blocks', link: '/docs/blocks' },
+            { text: 'Draft previews', link: '/docs/previews' },
           ],
         },
         {

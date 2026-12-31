@@ -11,6 +11,7 @@ import type { WpSearchResult } from '@models/search';
 import { parseHeadHtml } from '@utils/seo';
 import { decodeEntities } from '@utils/entities';
 import { toPlainText } from '@utils/formatters';
+import type { PreviewParams } from '@utils/preview';
 
 /** A page of a collection, with WordPress's pagination totals. */
 export interface WpPage<T> {
@@ -80,6 +81,8 @@ export const wpKeys = {
         : ['wp-graphql', endpoint, query, variables ?? null],
   search: (params?: Params) => (params === undefined ? ['wp-search'] : ['wp-search', params]),
   rankMathSeo: (url: string) => ['wp-rankmath-seo', url],
+  preview: (id?: number, token?: string) =>
+    id === undefined ? ['wp-preview'] : ['wp-preview', id, token],
   comments: (postId?: number, params?: Params) =>
     postId === undefined ? ['wp-comments'] : ['wp-comments', postId, params],
 } as const;
@@ -223,6 +226,23 @@ export const rankMathSeoQuery = (client: WpRestClient, url: string) => ({
     }
     return parseHeadHtml(res.head);
   },
+});
+
+/**
+ * A post with its unpublished changes, from a WordPress preview link. The token in the link is the
+ * only credential: the user's own token is not sent, so an old link cannot end their session.
+ */
+export const previewQuery = <T = WpPost>(client: WpRestClient, { id, token }: PreviewParams) => ({
+  queryKey: wpKeys.preview(id, token),
+  queryFn: async (): Promise<T> => {
+    if (!isValidId(id)) throw new Error('wp-react: invalid preview id');
+    return client.get<T>(
+      `/wp-react/v1/preview/${id}`,
+      { _embed: true, token },
+      { skipAuth: true, skipAuthRefresh: true }
+    );
+  },
+  staleTime: 0, // editors expect to see what they just saved
 });
 
 export type WpSearchType = 'post' | 'term' | 'post-format';

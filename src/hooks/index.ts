@@ -17,3 +17,4 @@ export * from './useSeo';
 export * from './useDebouncedValue';
 export * from './useSearch';
 export * from './useGraphQL';
+export * from './usePreview';
