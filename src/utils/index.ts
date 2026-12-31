@@ -7,3 +7,4 @@ export * from './seo';
 export * from './images';
 export * from './blocks';
 export * from './menus';
+export * from './preview';

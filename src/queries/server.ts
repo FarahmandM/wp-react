@@ -14,6 +14,7 @@ import {
   postBySlugQuery,
   postQuery,
   postsQuery,
+  previewQuery,
   rankMathSeoQuery,
   graphqlQuery,
   searchQuery,
@@ -22,6 +23,7 @@ import {
 import type { WpPage } from './index';
 import type { WpSearchResult } from '@models/search';
 import type { WpSeo } from '@models/seo';
+import type { PreviewParams } from '@utils/preview';
 
 type Params = Record<string, any> | undefined;
 
@@ -109,6 +111,16 @@ export const prefetchPageBySlug = (
   slug: string,
   params?: Params
 ) => qc.prefetchQuery(pageBySlugQuery(toClient(source), slug, params));
+
+/**
+ * Loads the post of a WordPress preview link (see `getPreviewParams`) with its unpublished
+ * changes. Throws a `WpApiError` with status 403 if the link is invalid or expired.
+ */
+export const fetchPreview = <T = WpPost>(
+  qc: QueryClient,
+  source: ClientSource,
+  params: PreviewParams
+): Promise<T> => qc.fetchQuery(previewQuery<T>(toClient(source), params));
 
 /** SEO metadata from Rank Math's headless endpoint, for `generateMetadata()` and the like. */
 export const fetchRankMathSeo = (
