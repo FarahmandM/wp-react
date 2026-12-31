@@ -166,15 +166,24 @@ tabs. For unsaved changes, they click Preview again.
 ```tsx
 // app/preview/page.tsx
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { QueryClient } from '@tanstack/react-query';
 import { fetchPreview, getPreviewParams } from 'wp-react/server';
 
-export const dynamic = 'force-dynamic'; // never cache a preview
 export const metadata = { robots: { index: false } };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-export default async function PreviewPage({ searchParams }: Props) {
+export default function PreviewPage(props: Props) {
+  return (
+    <Suspense fallback={<p>Loading the preview…</p>}>
+      <Preview {...props} />
+    </Suspense>
+  );
+}
+
+// Reading `searchParams` makes Next.js run this for every request, so a preview is never cached.
+async function Preview({ searchParams }: Props) {
   const params = getPreviewParams(await searchParams);
   if (!params) notFound();
   const post = await fetchPreview(

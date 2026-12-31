@@ -18,7 +18,8 @@ Building headless WordPress applications often means writing repetitive boilerpl
 - **CLI tools** for configuration and validation
 
 ::: tip New here?
-The [tutorial](/docs/tutorial/) builds a complete online magazine step by step, from an empty folder to a finished site.
+A tutorial builds a complete online magazine step by step, from an empty folder to a finished site. Choose
+[React with Vite](/docs/tutorial/), the easier start, or [Next.js](/docs/tutorial-nextjs/), rendered on the server.
 :::
 
 ## Quick Start

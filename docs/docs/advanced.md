@@ -22,7 +22,9 @@ const { data: product } = useItemBySlug<Product>('product', slug, { namespace: '
 ```tsx
 import { useInfinitePosts } from 'wp-react';
 
-const { posts, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfinitePosts({ per_page: 10 });
+const { posts, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfinitePosts({
+  per_page: 10,
+});
 ```
 
 ## Custom post types and taxonomies
@@ -42,7 +44,13 @@ Namespaces and rest bases are validated, so a value taken from a URL cannot poin
 ## Mutations and comments
 
 ```tsx
-import { useCreatePost, useUpdatePost, useDeletePost, useComments, useCreateComment } from 'wp-react';
+import {
+  useCreatePost,
+  useUpdatePost,
+  useDeletePost,
+  useComments,
+  useCreateComment,
+} from 'wp-react';
 
 const createPost = useCreatePost({ postType: 'posts' });
 const updatePost = useUpdatePost();
@@ -80,6 +88,26 @@ const post = await fetchPostBySlug(queryClient, wp, 'hello-world'); // null if n
 const dehydratedState = dehydrate(queryClient); // pass to ReactQueryProvider
 const metadata = toNextMetadata(getSeo(post)); // for Next.js generateMetadata()
 ```
+
+The [Next.js tutorial](/docs/tutorial-nextjs/) builds a complete site this way.
+
+### HTML on the server
+
+`sanitizeHtml`, `<WpPost>` and `<WpBlocks>` need a DOM to clean HTML. Without one, the server shows the HTML as plain
+text until the browser takes over. Give the server a DOM with `configureSanitizer`:
+
+```ts
+import { JSDOM } from 'jsdom';
+import { configureSanitizer } from 'wp-react';
+
+configureSanitizer({ window: new JSDOM('').window });
+```
+
+In Next.js this takes [a few more lines](/docs/tutorial-nextjs/article#safe-html-on-the-server), because it may not run
+while a page is rendered. There, components that use wp-react's data hooks also need a `<Suspense>` around them if your
+app uses Cache Components, the default for new apps.
+
+### Private content
 
 On the server, tokens from token storage are never sent, because the storage would be shared by every request. To
 read drafts or private content, use a WordPress Application Password, on the server only:
