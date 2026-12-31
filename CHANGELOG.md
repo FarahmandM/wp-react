@@ -12,10 +12,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Draft previews: `usePreview()` shows the post of a WordPress preview link with its unpublished changes, without a
   login. On the server use `fetchPreview()`; `getPreviewParams()` reads the link. The docs have the WordPress snippet that
   makes the Preview button open your site.
+- `useUploadMedia()`: upload files to the media library with progress, cancel, alt text and caption.
+- Instant updates for Next.js: `createRevalidateHandler()` (`wp-react/server`) receives a signed message when published
+  content changes in WordPress, so cached pages can be refreshed at once. The docs have the WordPress snippet that sends
+  it.
 
 ### Changed
 
 - Updated dependencies: React Query Devtools 5.109.0.
+- A cancelled request fails with the message "Request canceled" and the code `ERR_CANCELED`, instead of "No response
+  received from server".
 
 ## [2.3.1] - 2026-12-25
 

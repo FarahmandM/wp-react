@@ -30,6 +30,8 @@ export type { WpUser } from './types/user';
 export type { WpSearchResult } from './types/search';
 export type { WpBlock } from './types/blocks';
 export { parseBlocks, normalizeBlocks, blockToHtml, getPostBlocks } from './utils/blocks';
+export { createRevalidateHandler } from './utils/revalidate';
+export type { RevalidateHandlerOptions, WpContentChange } from './utils/revalidate';
 export { getPreviewParams } from './utils/preview';
 export type { PreviewParams, PreviewSource } from './utils/preview';
 export { getImageSrcSet, getImageSize, getImageCandidates } from './utils/images';

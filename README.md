@@ -494,6 +494,7 @@ import {
   useCreatePost,
   useUpdatePost,
   useDeletePost,
+  useUploadMedia,
   useComments,
   useCreateComment,
 } from 'wp-react';
@@ -506,6 +507,10 @@ updatePost.mutate({ id: 42, title: 'New title' }); // shown at once, rolled back
 
 const deletePost = useDeletePost();
 deletePost.mutate({ id: 42 }); // trash; { id: 42, force: true } deletes permanently
+
+const upload = useUploadMedia(); // upload.progress (percent), upload.cancel()
+const media = await upload.mutateAsync({ file, alt: 'A red bicycle' });
+updatePost.mutate({ id: 42, featured_media: media.id });
 
 const { comments } = useComments(postId, { order: 'asc' });
 const addComment = useCreateComment();
@@ -556,6 +561,24 @@ Helpers: `prefetchPosts`, `prefetchPost`, `prefetchPages`, `prefetchCategories`,
 `prefetchCollection`, `prefetchPostBySlug`, `prefetchPageBySlug`, `fetchPostBySlug`, `fetchPageBySlug`,
 `fetchItemBySlug`, `fetchRankMathSeo`, plus `createServerClient(config)` and the query keys `wpKeys` (also useful for
 `queryClient.invalidateQueries({ queryKey: wpKeys.posts() })`). Each helper takes a config or a `WpRestClient`.
+
+**Instant updates.** Cached Next.js pages can be refreshed as soon as a post changes in WordPress.
+`createRevalidateHandler()` checks the signed message WordPress sends and tells you what changed:
+
+```ts
+// app/api/revalidate/route.ts
+import { revalidatePath } from 'next/cache';
+import { createRevalidateHandler } from 'wp-react/server';
+
+export const POST = createRevalidateHandler({
+  secret: process.env.WP_REVALIDATE_SECRET,
+  onChange: ({ postType, slug }) => {
+    if (postType === 'post') revalidatePath(`/blog/${slug}`);
+  },
+});
+```
+
+WordPress needs a code snippet for this: see the [instant updates guide](https://wp-react.js.org/docs/instant-updates).
 
 **Drafts and private content on the server.** Use a WordPress
 [Application Password](https://make.wordpress.org/core/2020/11/05/application-passwords-integration-guide/)
@@ -631,6 +654,7 @@ its `<script>` tag.
 | `useSeo`             | `post`                                                         | `WpSeoData \| undefined`                                                   | SEO metadata from Yoast SEO, or from the post itself.                                          |
 | `useRankMathSeo`     | `url: string`                                                  | `UseQueryResult<WpSeoData>`                                                | SEO metadata from Rank Math's headless endpoint.                                               |
 | `usePreview`         | `source` (query string, `URLSearchParams` or object)           | `{ post, isLoading, isInvalid, isExpired, error, refetch }`                | The post of a WordPress preview link, with its unpublished changes.                            |
+| `useUploadMedia`     | -                                                              | `UseMutationResult<WpMedia>` plus `{ progress, cancel }`                   | Uploads a file to the media library, with progress.                                            |
 
 ### Components
 

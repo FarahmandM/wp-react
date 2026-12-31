@@ -87,6 +87,7 @@ export const toWpApiError = (error: unknown): WpApiError => {
   if (error instanceof WpApiError) return error;
   if (axios.isAxiosError(error)) {
     const err = error as AxiosError<any>;
+    if (axios.isCancel(error)) return new WpApiError('Request canceled', { code: err.code });
     if (err.response) {
       const body = err.response.data;
       const wpMessage = typeof body?.message === 'string' ? body.message : undefined;

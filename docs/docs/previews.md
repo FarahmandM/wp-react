@@ -172,12 +172,14 @@ import { fetchPreview, getPreviewParams } from 'wp-react/server';
 export const dynamic = 'force-dynamic'; // never cache a preview
 export const metadata = { robots: { index: false } };
 
-export default async function PreviewPage({ searchParams }) {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function PreviewPage({ searchParams }: Props) {
   const params = getPreviewParams(await searchParams);
   if (!params) notFound();
   const post = await fetchPreview(
     new QueryClient(),
-    { restUrl: process.env.WP_REST_URL },
+    { restUrl: process.env.WP_REST_URL! },
     params
   ).catch(() => null);
   if (!post)
@@ -194,4 +196,5 @@ export default async function PreviewPage({ searchParams }) {
 - **What it shows:** the title, content and excerpt as in the editor, also in the `blocks` field from
   [Gutenberg blocks](/docs/blocks). For a published post, other changes that are not saved yet (featured image,
   categories, custom fields) show up only after saving.
+- With cached Next.js pages, see also [Instant updates](/docs/instant-updates).
 - Exclude `/preview` from search engines and from any page cache or CDN.
