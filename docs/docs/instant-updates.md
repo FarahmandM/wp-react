@@ -128,7 +128,32 @@ If you can edit `wp-config.php`, move the two `define` lines there, so the secre
 
 ## The page
 
-Give your pages a long cache time. It is a safety net if a message gets lost:
+Give your pages a long cache time. It is a safety net if a message gets lost.
+
+**With Cache Components** (`cacheComponents: true` in `next.config.ts`, the default for new apps), give the cached data a
+name and refresh that name:
+
+```tsx
+// lib/wp.ts
+export async function getPost(slug: string) {
+  'use cache';
+  cacheLife('days');
+  cacheTag('wordpress');
+  return fetchPostBySlug(new QueryClient(), wp, slug);
+}
+```
+
+```ts
+// app/api/revalidate/route.ts
+export const POST = createRevalidateHandler({
+  secret: process.env.WP_REVALIDATE_SECRET,
+  onChange: () => revalidateTag('wordpress', { expire: 0 }),
+});
+```
+
+The [Next.js tutorial](/docs/tutorial-nextjs/) shows a complete site that works like this.
+
+**Without Cache Components**, use the route from step 1 and set the time in the page:
 
 ```tsx
 // app/blog/[slug]/page.tsx
@@ -143,6 +168,8 @@ export const generateStaticParams = async () => []; // build each page on its fi
   them.
 - **Security:** the route refuses messages without a valid signature or older than five minutes, and every message if no
   secret is set. The clocks of both servers have to be about right.
+- **An old page shows up once after a click:** if you host Next.js yourself, the browser may use its own copy first. The
+  `headers` rule in the [tutorial's configuration](/docs/tutorial-nextjs/#_2-create-the-app) prevents that.
 - **If it does not work:** WordPress writes failures to the PHP error log, e.g. `HTTP 401` when the secrets differ.
   `next dev` does not cache pages; test with `next build` and `next start`.
 - **Other frameworks:** the handler takes a standard `Request` and returns a `Response`, so it also works in Remix or

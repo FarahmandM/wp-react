@@ -85,7 +85,7 @@ export default defineConfig({
           ],
         },
         {
-          text: 'Tutorial: build a magazine',
+          text: 'Tutorial (Vite)',
           items: [
             { text: '1. Start', link: '/docs/tutorial/' },
             { text: '2. The home page', link: '/docs/tutorial/home' },
@@ -93,6 +93,17 @@ export default defineConfig({
             { text: '4. Search and categories', link: '/docs/tutorial/search' },
             { text: '5. The writing desk', link: '/docs/tutorial/desk' },
             { text: '6. Previews and going live', link: '/docs/tutorial/launch' },
+          ],
+        },
+        {
+          text: 'Tutorial (Next.js)',
+          items: [
+            { text: '1. Start', link: '/docs/tutorial-nextjs/' },
+            { text: '2. The home page', link: '/docs/tutorial-nextjs/home' },
+            { text: '3. Articles and comments', link: '/docs/tutorial-nextjs/article' },
+            { text: '4. Search and categories', link: '/docs/tutorial-nextjs/search' },
+            { text: '5. The writing desk', link: '/docs/tutorial-nextjs/desk' },
+            { text: '6. Instant updates and going live', link: '/docs/tutorial-nextjs/launch' },
           ],
         },
         {

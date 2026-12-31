@@ -10,7 +10,7 @@
 
 📖 **[Full Documentation → wp-react.js.org](https://wp-react.js.org)**
 
-🗞️ **[Tutorial: build a magazine from scratch](https://wp-react.js.org/docs/tutorial/)**
+🗞️ **[Tutorial: build a magazine from scratch](https://wp-react.js.org/docs/tutorial/)** (Vite) · **[the same with Next.js](https://wp-react.js.org/docs/tutorial-nextjs/)**
 
 ---
 
