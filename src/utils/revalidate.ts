@@ -39,6 +39,25 @@ const verify = async (secret: string, message: string, signature: string): Promi
   return crypto.subtle.verify('HMAC', key, hexToBytes(signature), encoder.encode(message));
 };
 
+/** The body as text, or null as soon as it is too long: `content-length` can be missing or wrong. */
+const readBody = async (request: Request): Promise<string | null> => {
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > MAX_BODY) {
+      void reader.cancel().catch(() => undefined);
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+};
+
 const isText = (value: unknown): value is string => typeof value === 'string';
 
 const decode = (text: string): string => {
@@ -88,8 +107,8 @@ export const createRevalidateHandler =
     ) {
       return reply(401, 'Invalid or old signature');
     }
-    const body = await request.text();
-    if (!(await verify(secret, `${timestamp}.${body}`, signature))) {
+    const body = await readBody(request);
+    if (body === null || !(await verify(secret, `${timestamp}.${body}`, signature))) {
       return reply(401, 'Invalid or old signature');
     }
 

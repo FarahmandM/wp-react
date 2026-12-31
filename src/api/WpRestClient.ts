@@ -152,6 +152,18 @@ export class WpRestClient {
         'Content-Type': 'application/json',
         ...(config.headers || {}),
       },
+      // Node.js only (browsers follow redirects themselves). `Authorization` and cookies are
+      // already removed when a redirect leaves the origin; configured headers may be secret too.
+      beforeRedirect: (options: Record<string, any>) => {
+        if (this.isTrustedUrl(String(options.href))) return;
+        const configured = Object.keys(config.headers ?? {}).map((name) => name.toLowerCase());
+        for (const name of Object.keys(options.headers ?? {})) {
+          const lower = name.toLowerCase();
+          if (configured.includes(lower) && !/^(accept|content-type)$/.test(lower)) {
+            delete options.headers[name];
+          }
+        }
+      },
     });
 
     this.setupInterceptors();

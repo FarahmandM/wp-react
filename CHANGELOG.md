@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- Docs: the WordPress snippet for the `blocks` field could send visitors parts of a post that WordPress hides: text behind
+  a membership plugin or shortcode, and blocks hidden in the editor. If you copied it, replace it with the
+  [new version](https://wp-react.js.org/docs/blocks#where-the-blocks-come-from).
+- `createRevalidateHandler()` stops reading a message after 1 MB, also when it does not announce its length. Before, anyone
+  could make the server read a very large one into memory.
+- On the server, a redirect from the REST API to an unknown origin no longer receives the `headers` from your config, which
+  may hold an API key. Logins and passwords were already removed.
+
+### Added
+
+- Docs: a [Next.js tutorial](https://wp-react.js.org/docs/tutorial-nextjs/) that builds the magazine with server rendering.
+
+### Fixed
+
+- Docs: the Next.js examples for instant updates and previews work in new Next.js apps, which use Cache Components.
+
 ## [2.4.1] - 2026-12-31
 
 ### Fixed

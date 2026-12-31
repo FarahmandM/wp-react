@@ -74,25 +74,68 @@ API. Add this to your theme's `functions.php` or with the Code Snippets plugin:
 
 ```php
 add_action('rest_api_init', function () {
+    // What a visitor can see of some HTML: its text, without spaces and punctuation.
+    $text = fn ($html) => preg_replace('/[^\p{L}\p{N}]+/u', '', html_entity_decode(wp_strip_all_tags($html), ENT_QUOTES, 'UTF-8'));
+    // What WordPress does with the content of a post besides rendering its blocks.
+    $format = fn ($html) => capital_P_dangit(wptexturize($html));
+    $finish = fn ($html) => convert_smilies(do_shortcode($format($GLOBALS['wp_embed']->autoembed($html))));
+
     register_rest_field(['post', 'page'], 'blocks', [
-        'get_callback' => function ($data) {
+        'get_callback' => function ($data) use ($text, $format, $finish) {
             $post = get_post($data['id']);
             if (!$post || post_password_required($post) || !has_blocks($post->post_content)) {
                 return null; // wp-react falls back to content.rendered
             }
-            $with_html = function (array $blocks) use (&$with_html) {
-                return array_map(function ($block) use ($with_html) {
-                    $block['rendered'] = render_block($block);
-                    $block['innerBlocks'] = $with_html($block['innerBlocks']);
+
+            // Never send more than WordPress shows: a membership plugin, a shortcode or the
+            // editor's "Hide" may keep a part of the post from visitors.
+            $page      = $data['content']['rendered'] ?? apply_filters('the_content', $post->post_content);
+            $page_text = $text($page);
+            $is_shown  = function ($html) use ($text, $page, $page_text) {
+                preg_match_all('/\ssrc=["\']([^"\']+)/i', $html, $files);
+                foreach ($files[1] as $file) {
+                    if (strpos($page, $file) === false) {
+                        return false;
+                    }
+                }
+                $part = $text($html);
+                return $part === '' || strpos($page_text, $part) !== false;
+            };
+
+            $all_shown = true;
+            $convert   = function (array $blocks) use (&$convert, &$all_shown, $is_shown, $format, $finish) {
+                return array_map(function ($block) use ($convert, &$all_shown, $is_shown, $format, $finish) {
+                    $html      = $finish(render_block($block));
+                    $all_shown = $all_shown && $is_shown($html);
+                    $is_hidden = ($block['attrs']['metadata']['blockVisibility'] ?? true) === false;
+                    if ($is_hidden || (trim($html) === '' && trim($block['innerHTML']) . implode('', array_column($block['innerBlocks'], 'blockName')) !== '')) {
+                        return ['blockName' => null, 'attrs' => [], 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => [], 'rendered' => ''];
+                    }
+                    $block['rendered'] = $html;
+                    foreach ($block['innerContent'] as $saved) {
+                        if (is_string($saved) && !$is_shown($format($saved))) { // e.g. a shortcode
+                            return ['innerBlocks' => [], 'innerHTML' => $html, 'innerContent' => [$html]] + $block;
+                        }
+                    }
+                    $block['innerBlocks'] = $convert($block['innerBlocks']);
                     return $block;
                 }, $blocks);
             };
-            return $with_html(parse_blocks($post->post_content));
+            $blocks = $convert(parse_blocks($post->post_content));
+            return $all_shown ? $blocks : null;
         },
         'schema' => ['type' => ['array', 'null'], 'context' => ['view', 'edit']],
     ]);
 });
 ```
+
+::: danger Update older copies of this snippet
+Versions from before January 2027 also sent parts of a post that WordPress hides from visitors: text behind a membership
+plugin or shortcode, and blocks hidden in the editor. If you use the snippet, replace it with this one.
+:::
+
+If a plugin changes the content in a way the snippet cannot follow, the field is `null` and wp-react shows
+`content.rendered`. The settings of a block (`attrs`) are public, so do not keep anything secret in them.
 
 ::: warning Use at your own risk
 This code is an example, provided as-is under the [MIT License](https://github.com/FarahmandM/wp-react/blob/master/LICENSE), without warranty.
