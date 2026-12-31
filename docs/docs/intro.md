@@ -26,7 +26,7 @@ The [tutorial](/docs/tutorial/) builds a complete online magazine step by step, 
 ### Installation
 
 ```bash
-npm install wp-react
+npm install wp-react@latest
 ```
 
 ### Basic Usage
