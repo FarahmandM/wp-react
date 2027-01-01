@@ -103,6 +103,8 @@ You need a host that runs Node.js apps: a service made for Next.js, or your own 
 Both sites should use `https`. The build loads your articles, so WordPress must be online at that moment. Afterwards,
 change the two addresses in the WordPress snippets.
 
+Before you announce the site, go through the [security checklist](/docs/security).
+
 ## What else you can do
 
 | You want to                                                    | Use                                                       |

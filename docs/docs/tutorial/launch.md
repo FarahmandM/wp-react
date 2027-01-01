@@ -78,6 +78,8 @@ shared link shows no picture. If that matters to you, render on the server: the 
 Remix and Astro, see [Server-side rendering](/docs/advanced#server-side-rendering).
 :::
 
+Before you announce the site, go through the [security checklist](/docs/security).
+
 ## What else you can do
 
 You have used most of wp-react. The rest, when you need it:

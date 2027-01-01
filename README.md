@@ -726,6 +726,8 @@ The CLI reads `.env` itself, whatever the bundler.
 
 ## 🔒 Security & Production Setup
 
+Before you go live, go through the [security checklist](https://wp-react.js.org/docs/security).
+
 ### Where tokens are stored
 
 By default tokens are kept **in memory only** (`tokenStorage: 'memory'`). An injected script cannot read them back from `localStorage`, but the user is logged out on reload. Pick one of:

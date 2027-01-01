@@ -70,9 +70,18 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  // Browsers ask the server before they show a page again. Otherwise they may show an old copy once.
   headers: async () => [
     {
+      // Other sites cannot put your pages in a frame to trick visitors into clicking something.
+      source: '/:path*',
+      headers: [
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      ],
+    },
+    {
+      // Browsers ask the server before they show a page again. Otherwise they may show an old copy once.
       source: '/:path*',
       has: [{ type: 'header', key: 'rsc' }],
       headers: [{ key: 'Cache-Control', value: 'no-cache' }],

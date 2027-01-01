@@ -82,6 +82,7 @@ export default defineConfig({
             { text: 'Gutenberg blocks', link: '/docs/blocks' },
             { text: 'Draft previews', link: '/docs/previews' },
             { text: 'Instant updates (Next.js)', link: '/docs/instant-updates' },
+            { text: 'Security checklist', link: '/docs/security' },
           ],
         },
         {
