@@ -128,6 +128,17 @@ export const isSignedOut = (): boolean => {
   return signedOut;
 };
 
+/** Calls `listener` when the user logs out in another tab of this browser. */
+export const onSignedOutElsewhere = (listener: () => void): (() => void) => {
+  if (!isBrowser) return () => undefined;
+  const onStorage = (event: StorageEvent) => {
+    // A newer login may have replaced the logout by the time the event arrives.
+    if (event.key === SIGNED_OUT_KEY && event.newValue !== null && isSignedOut()) listener();
+  };
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
+};
+
 const clearSignedOut = () => {
   signedOut = false;
   try {

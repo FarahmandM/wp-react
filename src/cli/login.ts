@@ -4,7 +4,7 @@ import path from 'node:path';
 import dotenv from 'dotenv';
 import { startOAuthFlow } from './oauth';
 import { toPlainText } from '@utils/formatters';
-import { ask, maskToken, validateHttpUrl, warnIfInsecure } from './shared';
+import { ask, maskToken, printable, validateHttpUrl, warnIfInsecure } from './shared';
 
 export async function testJwtLogin(authUrl: string): Promise<void> {
   warnIfInsecure(authUrl);
@@ -17,13 +17,13 @@ export async function testJwtLogin(authUrl: string): Promise<void> {
     const res = await axios.post(authUrl, { username, password }, { timeout: 15000 });
     const data = res.data?.data?.token ? res.data.data : res.data;
     console.log('✅ JWT Login successful');
-    console.log('Token:', maskToken(data?.token));
-    if (data?.user_display_name) console.log('User:', data.user_display_name);
+    console.log('Token:', printable(maskToken(data?.token)));
+    if (data?.user_display_name) console.log('User:', printable(data.user_display_name));
   } catch (err: any) {
     const message = err.response?.data?.message;
     console.error(
       '❌ JWT Login failed:',
-      typeof message === 'string' ? toPlainText(message) : err.message
+      printable(typeof message === 'string' ? toPlainText(message) : err.message)
     );
     process.exitCode = 1;
   }

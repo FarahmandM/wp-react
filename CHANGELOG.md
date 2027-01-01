@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.3] - 2027-01-01
+
+### Security
+
+- Cached private data (such as drafts) is now always dropped when a session ends. Before, if the user's profile could not be
+  loaded at the start, the next person to log in on the same page could still see it.
+- Logging out in one tab logs out the other tabs of the browser and removes their private data. Before, they stayed logged
+  in until the token expired.
+- IDs are checked before they become part of a request path, also in the server helpers, where a value like `../users/me`
+  could call another endpoint with your application password.
+- On the server, GraphQL redirects to another origin no longer receive the `headers` from your config (REST: since 2.4.2).
+- The CLI removes control characters from server messages before it prints them.
+- Updated dependencies: DOMPurify 3.5.3, which makes its clean-up stricter.
+
+### Fixed
+
+- Addresses such as `/blog/,` or `/blog/%20` are "not found". Before, `usePostBySlug`, `fetchPostBySlug` and the other slug
+  helpers returned the newest post for them.
+
+### Added
+
+- Docs: a [security checklist](https://wp-react.js.org/docs/security), and protective headers in the Next.js tutorial.
+
 ## [2.4.2] - 2026-12-31
 
 ### Security

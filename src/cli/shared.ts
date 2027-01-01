@@ -13,6 +13,11 @@ export function maskToken(token: unknown): string {
   return `${token.slice(0, 6)}…${token.slice(-4)} (${token.length} chars)`;
 }
 
+/** Text from a server for the terminal, without control characters that could change what it shows. */
+export const printable = (value: unknown): string =>
+  // eslint-disable-next-line no-control-regex
+  String(value).replace(/[\u0000-\u001f\u007f-\u009f]/g, '');
+
 /** Inquirer validator: an absolute http(s) URL. */
 export function validateHttpUrl(value: string): true | string {
   try {

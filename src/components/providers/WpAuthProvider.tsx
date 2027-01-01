@@ -18,6 +18,7 @@ import {
   isTokenExpired,
   markSignedOut,
   onAuthTokenChange,
+  onSignedOutElsewhere,
   refreshAuthToken,
   resolveRefreshUrl,
   setAuthToken,
@@ -133,6 +134,7 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
       setIsLoading(false);
       return;
     }
+    if (getAuthToken()) hadSession.current = true; // also if the user cannot be loaded
     let cancelled = false;
     const started = version.current;
     setIsLoading(true);
@@ -152,6 +154,7 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
   useEffect(
     () =>
       onAuthTokenChange((token) => {
+        if (token) hadSession.current = true;
         if (!mounted.current) return;
         setUser((current) => {
           if (!token) return null;
@@ -161,6 +164,17 @@ export const WpAuthProvider: React.FC<WpAuthProviderProps> = ({ children }) => {
         if (!token && hadSession.current) dropPrivateData();
       }),
     [dropPrivateData]
+  );
+
+  // Logging out means everywhere in this browser: another tab may still show private data.
+  useEffect(
+    () =>
+      onSignedOutElsewhere(() => {
+        version.current++;
+        clearTokens(); // ends the session through the listener above
+        setIsLoading(false);
+      }),
+    []
   );
 
   const login = useCallback(

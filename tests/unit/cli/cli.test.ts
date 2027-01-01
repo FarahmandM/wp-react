@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   maskToken,
+  printable,
   updateEnvContent,
   validateEnvFileName,
   validateHttpUrl,
@@ -118,4 +119,9 @@ describe('OAuth', () => {
     expect(url.searchParams.get('code_challenge_method')).toBe('S256');
     expect(url.searchParams.get('state')).toBe('st');
   });
+});
+
+test('printable removes terminal control sequences from server text', () => {
+  expect(printable('\u001b[2J\u001b]0;x\u0007Ann\r\n\u009b31m سلام')).toBe('[2J]0;xAnn31m سلام');
+  expect(printable(undefined)).toBe('undefined');
 });

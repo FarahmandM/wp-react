@@ -62,6 +62,42 @@ const requestSignal = (ms: number, signal?: AbortSignal): AbortSignal | undefine
   return typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : signal;
 };
 
+const MAX_REDIRECTS = 5;
+
+/**
+ * `fetch` for servers that does not take configured headers (which may hold an API key) along
+ * when a redirect leaves the endpoint's origin; `fetch` itself only removes `Authorization`.
+ * Browsers hide redirects from scripts, and headers in browser code are public anyway.
+ */
+const redirectSafeFetch =
+  (fetcher: typeof fetch, configured: string[]): typeof fetch =>
+  async (input, init) => {
+    let url = input instanceof Request ? input.url : String(input);
+    let request: RequestInit = { ...init, redirect: 'manual' };
+    for (let i = 0; i <= MAX_REDIRECTS; i++) {
+      const response = await fetcher(i === 0 ? input : url, request);
+      const location = response.headers?.get('location');
+      if (![301, 302, 303, 307, 308].includes(response.status) || !location) return response;
+      void response.body?.cancel().catch(() => undefined);
+
+      const next = new URL(location, url);
+      const headers = new Headers(request.headers);
+      if (next.origin !== new URL(url).origin) {
+        for (const name of ['authorization', 'cookie', ...configured]) {
+          if (!/^(accept|content-type)$/i.test(name)) headers.delete(name);
+        }
+      }
+      request = { ...request, headers };
+      // Like fetch: these turn a POST into a GET without a body.
+      if (response.status < 307) {
+        headers.delete('content-type');
+        request = { ...request, method: 'GET', body: undefined };
+      }
+      url = next.href;
+    }
+    throw new Error('wp-react: too many redirects from the GraphQL endpoint');
+  };
+
 /** Per-request options. */
 export interface WpGraphQLRequestOptions {
   /** Cancels the request (React Query passes one to query functions). */
@@ -130,7 +166,15 @@ export class WpGraphQLClient {
     this.client = new GraphQLClient(this.config.endpoint, {
       headers: this.config.headers,
       credentials: 'same-origin',
-      ...(this.config.fetch ? { fetch: this.config.fetch } : {}),
+      ...(isBrowser
+        ? this.config.fetch && { fetch: this.config.fetch }
+        : {
+            fetch: redirectSafeFetch(
+              // Looked up for every request: frameworks may replace the global fetch later.
+              this.config.fetch ?? ((...args) => fetch(...args)),
+              Object.keys(config.headers ?? {})
+            ),
+          }),
     });
   }
 

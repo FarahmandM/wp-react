@@ -44,11 +44,27 @@ export const assertRestPath = (value: string, kind: 'namespace' | 'restBase'): s
 
 const endpoint = (namespace: string, restBase: string, id?: number) => {
   const path = `/${assertRestPath(namespace, 'namespace')}/${assertRestPath(restBase, 'restBase')}`;
-  return id === undefined ? path : `${path}/${id}`;
+  return id === undefined ? path : `${path}/${pathId(id)}`;
 };
 
 export const isValidId = (id: unknown): id is number =>
   typeof id === 'number' && Number.isSafeInteger(id) && id > 0;
+
+/**
+ * The id for a URL path. Route parameters are strings whatever the types say, and `../users/me`
+ * would call another endpoint, on a server possibly with an application password.
+ */
+const pathId = (id: number): string => {
+  const text = String(id);
+  if (!/^[1-9]\d*$/.test(text)) throw new Error(`wp-react: invalid id "${text}"`);
+  return text;
+};
+
+/**
+ * WordPress reads `slug` as a list separated by commas and spaces, and ignores an empty list: it
+ * would answer `/blog/,` with the newest post. Real slugs contain neither.
+ */
+const isSingleSlug = (slug: string): boolean => typeof slug === 'string' && /^[^\s,]+$/.test(slug);
 
 /**
  * Query keys used by every wp-react hook. Use them to invalidate or prefetch data,
@@ -101,7 +117,7 @@ export const postsQuery = (client: WpRestClient, params?: Params) => ({
 
 export const postQuery = (client: WpRestClient, id: number) => ({
   queryKey: wpKeys.post(id),
-  queryFn: () => client.get<WpPost>(`/wp/v2/posts/${id}`, { _embed: true }),
+  queryFn: async () => client.get<WpPost>(`/wp/v2/posts/${pathId(id)}`, { _embed: true }),
 });
 
 export const pagesQuery = (client: WpRestClient, params?: Params) => ({
@@ -121,7 +137,7 @@ export const mediaQuery = (client: WpRestClient, params?: Params) => ({
 
 export const userQuery = (client: WpRestClient, id: number) => ({
   queryKey: wpKeys.user(id),
-  queryFn: () => client.get<WpUser>(`/wp/v2/users/${id}`),
+  queryFn: async () => client.get<WpUser>(`/wp/v2/users/${pathId(id)}`),
 });
 
 export const collectionQuery = <T>(
@@ -145,7 +161,7 @@ export const itemQuery = <T>(
   namespace = 'wp/v2'
 ) => ({
   queryKey: [...wpKeys.item(namespace, restBase, id), params],
-  queryFn: () => client.get<T>(endpoint(namespace, restBase, id), params),
+  queryFn: async () => client.get<T>(endpoint(namespace, restBase, id), params),
 });
 
 /**
@@ -161,7 +177,9 @@ export const itemBySlugQuery = <T>(
 ) => ({
   queryKey: wpKeys.itemBySlug(namespace, restBase, slug, params),
   queryFn: async (): Promise<T | null> => {
-    const items = await client.get<T[]>(endpoint(namespace, restBase), {
+    const path = endpoint(namespace, restBase);
+    if (!isSingleSlug(slug)) return null;
+    const items = await client.get<T[]>(path, {
       _embed: true,
       ...params,
       slug,

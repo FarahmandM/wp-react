@@ -1,7 +1,7 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import axios from 'axios';
-import { ask, maskToken, validateHttpUrl, warnIfInsecure } from './shared';
+import { ask, maskToken, printable, validateHttpUrl, warnIfInsecure } from './shared';
 
 const PORT = 5678;
 const HOST = '127.0.0.1';
@@ -121,7 +121,7 @@ export async function startOAuthFlow(): Promise<void> {
       const code = url.searchParams.get('code');
       if (oauthError || !code) {
         send(400, 'Authorization was not granted. You can close this window.');
-        console.error(`❌ Authorization failed: ${oauthError || 'no code returned'}`);
+        console.error(`❌ Authorization failed: ${printable(oauthError || 'no code returned')}`);
         finish();
         return;
       }
@@ -140,10 +140,13 @@ export async function startOAuthFlow(): Promise<void> {
         });
         send(200, '✅ Authentication successful. You can close this window.');
         console.log('✅ OAuth login successful');
-        console.log('Access token:', maskToken(tokenRes.data?.access_token));
+        console.log('Access token:', printable(maskToken(tokenRes.data?.access_token)));
       } catch (err: any) {
         send(502, 'Token exchange failed. See the terminal for details.');
-        console.error('❌ Token exchange failed:', err.response?.data?.error || err.message);
+        console.error(
+          '❌ Token exchange failed:',
+          printable(err.response?.data?.error || err.message)
+        );
       }
       finish();
     });

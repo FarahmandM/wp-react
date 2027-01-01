@@ -1,6 +1,6 @@
 {
   "name": "wp-react",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "description": "A modern, type-safe React toolkit for headless WordPress with REST and GraphQL support.",
   "author": "Farahmand Moslemi",
   "license": "MIT",
@@ -129,7 +129,7 @@
     "@opentelemetry/api": "^1.10.0",
     "@tanstack/react-query-devtools": "^5.109.0",
     "axios": "^1.23.0",
-    "dompurify": "^3.5.2",
+    "dompurify": "^3.5.3",
     "dotenv": "^18.0.10",
     "graphql-request": "^7.4.0",
     "inquirer": "^16.0.3",
