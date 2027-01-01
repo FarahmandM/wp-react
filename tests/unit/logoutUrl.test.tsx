@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { authHeader, mockHttp, requests, type Reply } from '../http';
 import { createWrapper, REST } from '../testUtils';
 import { useAuth } from '@hooks/useAuth';
@@ -106,6 +106,7 @@ test('an absolute logoutUrl on another origin gets the token; without logoutUrl 
   await logout(other.current);
   expect(authHeader(logoutRequests()[0])).toBe(`Bearer ${VALID}`);
 
+  cleanup(); // the second app must not run next to the first one
   const none = await start(VALID, () => ({ status: 200 }), {});
   act(() => expect(none.current.logout()).toBeUndefined()); // as before `logoutUrl` existed
   expect(logoutRequests()).toHaveLength(0);
